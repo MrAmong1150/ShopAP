@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดการร้าน (Admin) — ShopAP</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container page-section">
+    <div id="admin-denied" class="card" style="display:none;max-width:520px;margin:40px auto;padding:28px;text-align:center;">
+      <h2 style="margin-top:0;">เฉพาะผู้ดูแลระบบ (Admin)</h2>
+      <p style="color:var(--muted);">กรุณาเข้าสู่ระบบด้วยบัญชี Admin เพื่อปรับแต่งราคาสินค้า โปรโมชัน และจัดการคำสั่งซื้อ</p>
+      <a href="/login.html?next=/admin.html" class="btn btn-primary">ไปหน้าเข้าสู่ระบบ</a>
+    </div>
+
+    <div id="admin-app" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+        <div>
+          <h1 style="margin:0;">Admin Dashboard — ปรับแต่งราคาและจัดการร้าน</h1>
+          <div style="color:var(--muted);font-size:0.9rem;">แก้ไขราคาเสื้อแต่ละรุ่น ปรับราคาทั้งหมวดหมู่ ค่าส่ง ส่วนลดทั้งร้าน และตรวจยอดชำระ</div>
+        </div>
+        <button type="button" id="open-new-product-btn" class="btn btn-primary">+ เพิ่มเสื้อรุ่นใหม่</button>
+      </div>
+
+      <!-- KPIs -->
+      <section class="kpi-grid">
+        <div class="card kpi-card">
+          <div class="kpi-label">ยอดขายที่ชำระแล้ว</div>
+          <div id="kpi-revenue" class="kpi-value">฿0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">คำสั่งซื้อทั้งหมด</div>
+          <div id="kpi-orders" class="kpi-value">0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">รอตรวจสอบยอด</div>
+          <div id="kpi-pending" class="kpi-value">0</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">จำนวนแบบเสื้อ</div>
+          <div id="kpi-products" class="kpi-value">0</div>
+        </div>
+      </section>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-admin-tab="pricing">ปรับแต่งราคา & สินค้า</button>
+        <button type="button" class="tab-btn" data-admin-tab="settings">ตั้งค่าส่วนลด ค่าส่ง & บัญชีรับเงิน</button>
+        <button type="button" class="tab-btn" data-admin-tab="orders">คำสั่งซื้อและการชำระเงิน</button>
+      </div>
+
+      <!-- Tab 1: Pricing & Products -->
+      <section id="tab-pricing">
+        <div class="card" style="padding:18px;margin-bottom:18px;">
+          <h3 style="margin:0 0 12px;font-size:1rem;">ปรับราคาแบบกลุ่ม (Bulk Price Adjustment)</h3>
+          <form id="bulk-price-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">หมวดหมู่</label>
+              <select id="bulk-cat" class="select" style="width:160px;">
+                <option value="ALL">ทั้งร้าน (ทุกหมวด)</option>
+                <option value="T-Shirt">T-Shirt</option>
+                <option value="Oversize">Oversize</option>
+                <option value="Polo">Polo</option>
+                <option value="Shirt">Shirt</option>
+                <option value="Hoodie">Hoodie</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">รูปแบบ</label>
+              <select id="bulk-mode" class="select" style="width:170px;">
+                <option value="percent">เปอร์เซ็นต์ (%)</option>
+                <option value="fixed">จำนวนเงิน (บาท)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">ค่าที่ปรับ (เช่น -10 หรือ 50)</label>
+              <input id="bulk-val" type="number" class="input" style="width:180px;" placeholder="-10" required />
+            </div>
+            <button type="submit" class="btn btn-accent">ปรับราคาทันที</button>
+          </form>
+        </div>
+
+        <div class="card table-wrap" style="padding:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>สินค้า</th>
+                <th>หมวด</th>
+                <th style="width:130px;">ราคาขาย (฿)</th>
+                <th style="width:130px;">ราคาเดิม (฿)</th>
+                <th style="width:100px;">สต็อก</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 2: Store Settings -->
+      <section id="tab-settings" style="display:none;">
+        <form id="settings-form" class="card" style="padding:22px;max-width:760px;">
+          <h3 style="margin-top:0;">ตั้งค่าค่าส่ง โปรโมชัน และบัญชีรับเงิน</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+            <div class="form-group">
+              <label for="set-shipping">ค่าจัดส่งมาตรฐาน (บาท)</label>
+              <input id="set-shipping" type="number" min="0" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="set-free-ship">ยอดขั้นต่ำส่งฟรี (บาท)</label>
+              <input id="set-free-ship" type="number" min="0" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="set-discount">ส่วนลดทั้งร้าน (%)</label>
+              <input id="set-discount" type="number" min="0" max="90" class="input" required />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;">
+            <div class="form-group">
+              <label for="set-pp-id">เบอร์/เลขประจำตัว PromptPay</label>
+              <input id="set-pp-id" type="text" class="input" required />
+            </div>
+            <div class="form-group">
+              <label for="set-pp-name">ชื่อผู้รับเงิน PromptPay</label>
+              <input id="set-pp-name" type="text" class="input" required />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>บัญชีธนาคารรับโอน</strong>
+              <button type="button" id="add-bank-btn" class="btn btn-outline btn-sm">+ เพิ่มบัญชี</button>
+            </div>
+            <div id="settings-banks-host" style="display:grid;gap:10px;"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="margin-top:18px;">บันทึกการตั้งค่าร้าน</button>
+        </form>
+      </section>
+
+      <!-- Tab 3: Orders -->
+      <section id="tab-orders" style="display:none;">
+        <div class="card table-wrap" style="padding:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>เลขที่ออเดอร์</th>
+                <th>ลูกค้า / ที่อยู่</th>
+                <th>ยอดรวม</th>
+                <th>ช่องทาง / หลักฐาน</th>
+                <th>สถานะชำระเงิน</th>
+                <th>สถานะจัดส่ง</th>
+              </tr>
+            </thead>
+            <tbody id="admin-orders-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Product Modal -->
+  <div id="product-modal" class="modal-backdrop">
+    <div class="card modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 id="product-modal-title" style="margin:0;">เพิ่มสินค้าใหม่</h3>
+        <button type="button" id="close-product-modal" class="btn btn-outline btn-sm">ปิด</button>
+      </div>
+      <form id="product-modal-form">
+        <input type="hidden" id="pm-id" />
+        <div class="form-group">
+          <label for="pm-name">ชื่อเสื้อ</label>
+          <input id="pm-name" class="input" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="pm-sku">รหัส SKU</label>
+            <input id="pm-sku" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="pm-cat">หมวดหมู่</label>
+            <select id="pm-cat" class="select">
+              <option value="T-Shirt">T-Shirt</option>
+              <option value="Oversize">Oversize</option>
+              <option value="Polo">Polo</option>
+              <option value="Shirt">Shirt</option>
+              <option value="Hoodie">Hoodie</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="pm-price">ราคาขาย (฿)</label>
+            <input id="pm-price" type="number" min="1" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="pm-orig">ราคาเดิม (฿)</label>
+            <input id="pm-orig" type="number" min="0" class="input" />
+          </div>
+          <div class="form-group">
+            <label for="pm-stock">สต็อก</label>
+            <input id="pm-stock" type="number" min="0" class="input" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="pm-image">ภาพประกอบเสื้อ</label>
+          <select id="pm-image" class="select">
+            <option value="/assets/shirts/tshirt-black.svg">เสื้อยืดสีดำ</option>
+            <option value="/assets/shirts/oversize-cream.svg">โอเวอร์ไซส์สีครีม</option>
+            <option value="/assets/shirts/polo-navy.svg">โปโลสีกรมท่า</option>
+            <option value="/assets/shirts/linen-sage.svg">เชิ้ตลินินสีเขียวเซจ</option>
+            <option value="/assets/shirts/hoodie-charcoal.svg">ฮู้ดดี้สีเทาเข้ม</option>
+            <option value="/assets/shirts/graphic-white.svg">เสื้อยืดสกรีนสีขาว</option>
+            <option value="/assets/shirts/oxford-blue.svg">เชิ้ตอ็อกซ์ฟอร์ดสีฟ้า</option>
+            <option value="/assets/shirts/stripe-mocha.svg">โอเวอร์ไซส์สีมอคค่า</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="pm-sizes">ไซส์ (คั่นด้วยจุลภาค)</label>
+          <input id="pm-sizes" class="input" value="S, M, L, XL" />
+        </div>
+        <div class="form-group">
+          <label for="pm-colors">สี (คั่นด้วยจุลภาค)</label>
+          <input id="pm-colors" class="input" value="Black, White" />
+        </div>
+        <div class="form-group">
+          <label for="pm-desc">รายละเอียดสินค้า</label>
+          <textarea id="pm-desc" class="textarea" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">บันทึกสินค้า</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Slip Modal -->
+  <div id="slip-modal" class="modal-backdrop">
+    <div class="card modal-card" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">หลักฐานการโอนเงิน</h3>
+        <button type="button" id="close-slip-modal" class="btn btn-outline btn-sm">ปิด</button>
+      </div>
+      <img id="slip-modal-img" src="" alt="Slip" style="max-width:100%;max-height:70vh;border-radius:10px;" />
+    </div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

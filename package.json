@@ -1,0 +1,14 @@
+{
+  "name": "shopap",
+  "version": "1.0.0",
+  "description": "ShopAP - Shirt E-Commerce Web Application with Auth, Admin Pricing, Cart, and PromptPay/Bank Transfer Checkout",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  }
+}

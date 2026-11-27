@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ชำระเงิน — ShopAP</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container page-section">
+    <h1 style="margin-top:0;">สรุปคำสั่งซื้อและชำระเงิน</h1>
+
+    <div id="checkout-empty" class="card" style="display:none;padding:36px;text-align:center;">
+      <p>ยังไม่มีสินค้าในตะกร้า</p>
+      <a href="/index.html" class="btn btn-primary">กลับไปเลือกซื้อเสื้อ</a>
+    </div>
+
+    <div id="checkout-grid" class="two-col" style="display:none;">
+      <!-- Left: Shipping & Payment -->
+      <div style="display:grid;gap:20px;">
+        <section class="card" style="padding:22px;">
+          <h2 style="margin-top:0;font-size:1.15rem;">1. ข้อมูลผู้รับและที่อยู่จัดส่ง</h2>
+          <div class="form-group">
+            <label for="ship-name">ชื่อ-นามสกุลผู้รับ</label>
+            <input id="ship-name" class="input" required placeholder="ชื่อผู้รับสินค้า" />
+          </div>
+          <div class="form-group">
+            <label for="ship-phone">เบอร์โทรศัพท์</label>
+            <input id="ship-phone" class="input" required placeholder="08x-xxx-xxxx" />
+          </div>
+          <div class="form-group">
+            <label for="ship-address">ที่อยู่จัดส่ง</label>
+            <textarea id="ship-address" class="textarea" rows="3" required placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="ship-note">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+            <input id="ship-note" class="input" placeholder="เช่น ฝากไว้ที่นิติบุคคล" />
+          </div>
+        </section>
+
+        <section class="card" style="padding:22px;">
+          <h2 style="margin-top:0;font-size:1.15rem;">2. เลือกช่องทางชำระเงิน</h2>
+
+          <div class="payment-option active" data-method="promptpay">
+            <strong>PromptPay QR Code (สแกนจ่ายจำลอง)</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">สร้าง QR Code พร้อมยอดเงินอัตโนมัติตามราคาจริง</div>
+          </div>
+
+          <div class="payment-option" data-method="bank_transfer">
+            <strong>โอนเงินผ่านบัญชีธนาคาร (จำลอง)</strong>
+            <div style="font-size:0.84rem;color:var(--muted);">โอนเข้าบัญชีร้านค้าและแนบสลิปหรือเลขอ้างอิง</div>
+          </div>
+
+          <!-- PromptPay Panel -->
+          <div id="promptpay-panel" class="qr-box" style="margin-top:14px;">
+            <div style="font-weight:700;margin-bottom:8px;">สแกน QR PromptPay (จำลอง)</div>
+            <img id="promptpay-qr-img" src="" alt="PromptPay QR" />
+            <div id="promptpay-meta" style="margin-top:10px;font-size:0.88rem;color:var(--muted);"></div>
+            <div style="margin-top:12px;text-align:left;">
+              <div class="form-group">
+                <label for="pp-ref">เลขอ้างอิงการโอน (ถ้ามี)</label>
+                <input id="pp-ref" class="input" placeholder="เช่น PP-20261127-01" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bank Transfer Panel -->
+          <div id="bank-panel" style="display:none;margin-top:14px;padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;">
+            <div style="font-weight:700;margin-bottom:10px;">เลือกบัญชีธนาคารปลายทาง</div>
+            <div id="bank-list" style="display:grid;gap:8px;margin-bottom:14px;"></div>
+            <div class="form-group">
+              <label for="bank-ref">เลขอ้างอิง / เวลาที่โอน</label>
+              <input id="bank-ref" class="input" placeholder="เช่น โอนเวลา 22:55 / Ref 998123" />
+            </div>
+          </div>
+
+          <!-- Shared Optional Slip Upload -->
+          <div class="form-group" style="margin-top:14px;">
+            <label for="slip-input">แนบรูปสลิปการโอนเงิน (ไม่บังคับสำหรับการจำลอง)</label>
+            <input id="slip-input" type="file" accept="image/*" class="input" />
+            <img id="slip-preview" src="" alt="Slip Preview" style="display:none;max-width:180px;margin-top:10px;border-radius:8px;border:1px solid var(--border);" />
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <button type="button" id="place-order-paid-btn" class="btn btn-primary" style="flex:1;">
+              ยืนยันการชำระเงินสำเร็จ (จำลอง)
+            </button>
+            <button type="button" id="place-order-pending-btn" class="btn btn-outline">
+              สั่งซื้อแบบรอแอดมินตรวจสอบสลิป
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Order Summary -->
+      <aside class="card" style="padding:22px;position:sticky;top:88px;">
+        <h2 style="margin-top:0;font-size:1.15rem;">รายการสินค้า</h2>
+        <div id="summary-items" style="display:grid;gap:10px;margin-bottom:16px;"></div>
+        <div class="summary-row"><span>ราคาสินค้า</span><strong id="sum-subtotal">฿0</strong></div>
+        <div class="summary-row" id="sum-discount-row" style="display:none;color:var(--success);">
+          <span id="sum-discount-label">ส่วนลด</span><strong id="sum-discount-val">-฿0</strong>
+        </div>
+        <div class="summary-row"><span>ค่าจัดส่ง</span><strong id="sum-shipping">฿0</strong></div>
+        <div class="summary-row summary-total"><span>ยอดชำระสุทธิ</span><span id="sum-total">฿0</span></div>
+      </aside>
+    </div>
+
+    <!-- Order Result Receipt -->
+    <section id="order-success" class="card" style="display:none;max-width:640px;margin:20px auto;padding:28px;text-align:center;">
+      <span class="badge badge-success" style="font-size:0.9rem;padding:6px 14px;">บันทึกคำสั่งซื้อเรียบร้อย</span>
+      <h2 style="margin:14px 0 6px;">ขอบคุณสำหรับการสั่งซื้อ!</h2>
+      <p id="receipt-order-no" style="font-weight:700;font-size:1.1rem;margin:0 0 12px;"></p>
+      <p id="receipt-status-text" style="color:var(--muted);margin:0 0 20px;"></p>
+      <div id="receipt-qr-wrap" style="display:none;margin-bottom:18px;">
+        <img id="receipt-qr-img" src="" alt="Receipt QR" style="max-width:200px;border:1px solid var(--border);border-radius:10px;" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <a href="/orders.html" class="btn btn-primary">ดูประวัติคำสั่งซื้อ</a>
+        <a href="/index.html" class="btn btn-outline">เลือกซื้อสินค้าต่อ</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/checkout.js"></script>
+</body>
+</html>

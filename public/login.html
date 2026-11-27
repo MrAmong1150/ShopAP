@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ / สมัครสมาชิก — ShopAP</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar-host"></div>
+
+  <main class="container page-section">
+    <div class="card auth-wrapper">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="login">เข้าสู่ระบบ</button>
+        <button type="button" class="tab-btn" data-tab="register">สมัครสมาชิก</button>
+      </div>
+
+      <div id="auth-error" style="display:none;padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);margin-bottom:14px;font-size:0.88rem;"></div>
+
+      <!-- Login Form -->
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">อีเมล</label>
+          <input id="login-email" type="email" class="input" required placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">รหัสผ่าน</label>
+          <input id="login-password" type="password" class="input" required placeholder="กรอกรหัสผ่าน" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบ</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" style="display:none;">
+        <div class="form-group">
+          <label for="reg-name">ชื่อ-นามสกุล หรือชื่อผู้ใช้</label>
+          <input id="reg-name" type="text" class="input" required minlength="2" placeholder="เช่น สมชาย ใจดี" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">อีเมล</label>
+          <input id="reg-email" type="email" class="input" required placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
+          <input id="reg-password" type="password" class="input" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" />
+        </div>
+        <div class="form-group">
+          <label for="reg-confirm">ยืนยันรหัสผ่าน</label>
+          <input id="reg-confirm" type="password" class="input" required minlength="6" placeholder="กรอกรหัสผ่านอีกครั้ง" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">สมัครสมาชิก</button>
+      </form>
+
+      <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:0.84rem;color:var(--muted);">
+        <div style="font-weight:700;color:var(--text);margin-bottom:8px;">บัญชีทดสอบสำหรับลองใช้งานทันที:</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="fill-customer" class="btn btn-outline btn-sm">กรอกบัญชีลูกค้า (Customer)</button>
+          <button type="button" id="fill-admin" class="btn btn-outline btn-sm">กรอกบัญชีแอดมิน (Admin)</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/auth-page.js"></script>
+</body>
+</html>

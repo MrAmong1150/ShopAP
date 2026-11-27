@@ -1,0 +1,199 @@
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { Store } = require('../src/store');
+const { createApp } = require('../src/app');
+
+function extractCookie(res) {
+  const raw = res.headers.get('set-cookie');
+  if (!raw) return '';
+  return raw.split(';')[0];
+}
+
+async function jsonReq(baseUrl, urlPath, { method = 'GET', body, cookie } = {}) {
+  const res = await fetch(`${baseUrl}${urlPath}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  return { status: res.status, data, cookie: extractCookie(res) };
+}
+
+async function runTests() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shopap-test-'));
+  const storePath = path.join(tmpDir, 'store.json');
+  const store = new Store(storePath);
+  const app = createApp(store);
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Health & Initial catalog
+    const health = await jsonReq(baseUrl, '/api/health');
+    assert.strictEqual(health.status, 200);
+    assert.strictEqual(health.data.ok, true);
+
+    const catalog = await jsonReq(baseUrl, '/api/products');
+    assert.strictEqual(catalog.status, 200);
+    assert.ok(catalog.data.products.length >= 8);
+
+    // 2. Register customer + duplicate rejection
+    const reg = await jsonReq(baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Test Buyer',
+        email: 'buyer@example.com',
+        password: 'password123',
+        guestCart: [{ productId: 'prd_01', size: 'L', color: 'Jet Black', qty: 2 }],
+      },
+    });
+    assert.strictEqual(reg.status, 201);
+    assert.strictEqual(reg.data.user.role, 'customer');
+    const customerCookie = reg.cookie;
+    assert.ok(customerCookie.includes('shopap_session='));
+
+    const dupReg = await jsonReq(baseUrl, '/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Dup', email: 'buyer@example.com', password: 'password123' },
+    });
+    assert.strictEqual(dupReg.status, 409);
+
+    // 3. RBAC: Customer cannot access admin overview
+    const denied = await jsonReq(baseUrl, '/api/admin/overview', { cookie: customerCookie });
+    assert.strictEqual(denied.status, 403);
+
+    // 4. Admin login & price customization
+    const adminLogin = await jsonReq(baseUrl, '/api/auth/login', {
+      method: 'POST',
+      body: { email: 'admin@shopap.com', password: 'Admin@1234' },
+    });
+    assert.strictEqual(adminLogin.status, 200);
+    assert.strictEqual(adminLogin.data.user.role, 'admin');
+    const adminCookie = adminLogin.cookie;
+
+    // Admin updates prd_01 price to 500 and global discount to 10%
+    const updateProd = await jsonReq(baseUrl, '/api/admin/products/prd_01', {
+      method: 'PUT',
+      cookie: adminCookie,
+      body: { price: 500, originalPrice: 600 },
+    });
+    assert.strictEqual(updateProd.status, 200);
+    assert.strictEqual(updateProd.data.product.price, 500);
+
+    const updateSettings = await jsonReq(baseUrl, '/api/admin/settings', {
+      method: 'PUT',
+      cookie: adminCookie,
+      body: { shippingFee: 60, freeShippingThreshold: 1000, globalDiscountPercent: 10 },
+    });
+    assert.strictEqual(updateSettings.status, 200);
+    assert.strictEqual(updateSettings.data.settings.globalDiscountPercent, 10);
+
+    // 5. Verify customer cart reflects Admin updated price (2 * 500 = 1000, 10% off = 900, < 1000 so +60 shipping = 960)
+    const cart = await jsonReq(baseUrl, '/api/cart', { cookie: customerCookie });
+    assert.strictEqual(cart.status, 200);
+    assert.strictEqual(cart.data.subtotal, 1000);
+    assert.strictEqual(cart.data.discountAmount, 100);
+    assert.strictEqual(cart.data.shippingFee, 60);
+    assert.strictEqual(cart.data.total, 960);
+
+    // 6. Customer checkout with PromptPay QR
+    const orderRes = await jsonReq(baseUrl, '/api/orders', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: {
+        customerName: 'Test Buyer',
+        phone: '0891234567',
+        address: '123 Sukhumvit Road, Bangkok 10110',
+        paymentMethod: 'promptpay',
+        confirmSimulatedPayment: true,
+      },
+    });
+    assert.strictEqual(orderRes.status, 201);
+    assert.strictEqual(orderRes.data.order.total, 960);
+    assert.strictEqual(orderRes.data.order.paymentStatus, 'paid');
+    assert.ok(orderRes.data.qr.qrDataUrl.startsWith('data:image/png;base64,'));
+    assert.ok(orderRes.data.qr.payload.includes('A000000677010111'));
+
+    // Verify cart is cleared and stock deducted (42 - 2 = 40)
+    const emptyCart = await jsonReq(baseUrl, '/api/cart', { cookie: customerCookie });
+    assert.strictEqual(emptyCart.data.items.length, 0);
+    const prodAfter = await jsonReq(baseUrl, '/api/products/prd_01');
+    assert.strictEqual(prodAfter.data.product.stock, 40);
+
+    // 7. Admin bulk price adjustment & order status update
+    const bulkRes = await jsonReq(baseUrl, '/api/admin/bulk-price', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: { category: 'T-Shirt', mode: 'fixed', value: 50 },
+    });
+    assert.strictEqual(bulkRes.status, 200);
+    const prdAfterBulk = bulkRes.data.products.find((p) => p.id === 'prd_01');
+    assert.strictEqual(prdAfterBulk.price, 550);
+
+    const patchOrder = await jsonReq(baseUrl, `/api/admin/orders/${orderRes.data.order.id}`, {
+      method: 'PATCH',
+      cookie: adminCookie,
+      body: { orderStatus: 'shipped' },
+    });
+    assert.strictEqual(patchOrder.status, 200);
+    assert.strictEqual(patchOrder.data.order.orderStatus, 'shipped');
+
+    // 8. Bank transfer checkout with slip preview & admin verification
+    await jsonReq(baseUrl, '/api/cart', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: { productId: 'prd_02', size: 'M', color: 'Warm Cream', qty: 1 },
+    });
+    const bankOrderRes = await jsonReq(baseUrl, '/api/orders', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: {
+        customerName: 'Test Buyer',
+        phone: '0891234567',
+        address: '123 Sukhumvit Road, Bangkok 10110',
+        paymentMethod: 'bank_transfer',
+        bankAccountId: 'bank_kbank',
+        transferRef: 'KBANK-225500',
+        slipImage: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        confirmSimulatedPayment: false,
+      },
+    });
+    assert.strictEqual(bankOrderRes.status, 201);
+    assert.strictEqual(bankOrderRes.data.order.paymentMethod, 'bank_transfer');
+    assert.strictEqual(bankOrderRes.data.order.paymentStatus, 'pending_verification');
+    assert.strictEqual(bankOrderRes.data.order.bankAccount.id, 'bank_kbank');
+
+    const verifyPay = await jsonReq(baseUrl, `/api/admin/orders/${bankOrderRes.data.order.id}`, {
+      method: 'PATCH',
+      cookie: adminCookie,
+      body: { paymentStatus: 'paid', orderStatus: 'preparing' },
+    });
+    assert.strictEqual(verifyPay.status, 200);
+    assert.strictEqual(verifyPay.data.order.paymentStatus, 'paid');
+
+    // Verify HTML pages serve with HTTP 200
+    for (const page of ['/index.html', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
+      const pageRes = await fetch(`${baseUrl}${page}`);
+      assert.strictEqual(pageRes.status, 200, `${page} should return 200`);
+    }
+
+    console.log('ALL SHOPAP API & PAGE TESTS PASSED!');
+  } finally {
+    server.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+runTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
