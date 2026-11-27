@@ -139,7 +139,7 @@
         return `
           <article class="card product-card" data-id="${escapeHtml(p.id)}">
             <div class="product-thumb">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" />
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml(p.sku.slice(-3))}.svg';" />
               ${hasSale ? `<span class="badge badge-sale">-${salePct}%</span>` : ''}
               <span class="badge badge-category">${escapeHtml(p.category)}</span>
             </div>
@@ -261,7 +261,7 @@
       .map(
         (item) => `
         <div class="cart-item">
-          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" />
+          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml((item.sku||'').slice(-3))}.svg';" />
           <div style="display:flex;flex-direction:column;gap:6px;">
             <div style="display:flex;justify-content:space-between;gap:8px;">
               <strong style="font-size:0.9rem;">${escapeHtml(item.name)}</strong>

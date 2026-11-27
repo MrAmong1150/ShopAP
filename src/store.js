@@ -84,6 +84,30 @@ class Store {
     } else {
       const raw = fs.readFileSync(this.filePath, 'utf8');
       this.data = JSON.parse(raw);
+      this.migrateImages();
+    }
+  }
+
+  async migrateImages() {
+    if (!Array.isArray(this.data?.products)) return;
+    const freshCatalog = buildCatalog100();
+    const map = new Map(freshCatalog.map((p) => [p.id, p]));
+    let modified = false;
+    for (const p of this.data.products) {
+      if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-')) {
+        const fresh = map.get(p.id);
+        if (fresh?.image) {
+          p.image = fresh.image;
+          if (fresh.svgImage) p.svgImage = fresh.svgImage;
+          modified = true;
+        }
+      }
+    }
+    if (modified) {
+      this.save();
+      if (this.useBlob) {
+        await this.flush();
+      }
     }
   }
 
@@ -96,6 +120,7 @@ class Store {
         const text = await new Response(result.stream).text();
         this.data = JSON.parse(text);
         this._blobInitialized = true;
+        await this.migrateImages();
         return;
       }
     } catch (err) {

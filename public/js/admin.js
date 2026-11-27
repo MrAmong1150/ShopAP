@@ -64,6 +64,24 @@
     document.getElementById('admin-prod-cat').addEventListener('change', () => {
       if (overview) renderProductsTable(overview.products);
     });
+
+    const pmImgInput = document.getElementById('pm-image');
+    if (pmImgInput) {
+      pmImgInput.addEventListener('input', () => updateImagePreview(pmImgInput.value.trim()));
+    }
+    const pmFileInput = document.getElementById('pm-image-file');
+    if (pmFileInput) {
+      pmFileInput.addEventListener('change', () => {
+        const file = pmFileInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          pmImgInput.value = e.target.result;
+          updateImagePreview(e.target.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
   }
 
   async function loadOverview() {
@@ -98,7 +116,7 @@
         <tr data-pid="${escapeHtml(p.id)}">
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
-              <img src="${escapeHtml(p.image)}" alt="" style="width:42px;height:42px;object-fit:contain;background:var(--surface-alt);border-radius:8px;" />
+              <img src="${escapeHtml(p.image)}" alt="" style="width:42px;height:42px;object-fit:cover;background:var(--surface-alt);border-radius:8px;" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml(p.sku.slice(-3))}.svg';" />
               <div>
                 <strong>${escapeHtml(p.name)}</strong>
                 <div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(p.sku)}</div>
@@ -165,6 +183,24 @@
     });
   }
 
+  function updateImagePreview(url) {
+    const img = document.getElementById('pm-image-preview');
+    const ph = document.getElementById('pm-image-placeholder');
+    if (!img || !ph) return;
+    if (url && (url.startsWith('http') || url.startsWith('/assets') || url.startsWith('data:image'))) {
+      img.src = url;
+      img.style.display = 'block';
+      ph.style.display = 'none';
+      img.onerror = () => {
+        img.style.display = 'none';
+        ph.style.display = 'block';
+      };
+    } else {
+      img.style.display = 'none';
+      ph.style.display = 'block';
+    }
+  }
+
   function openProductModal(prod) {
     document.getElementById('product-modal-title').textContent = prod ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มเสื้อรุ่นใหม่';
     document.getElementById('pm-id').value = prod?.id || '';
@@ -174,7 +210,9 @@
     document.getElementById('pm-price').value = prod?.price || 390;
     document.getElementById('pm-orig').value = prod?.originalPrice ?? '';
     document.getElementById('pm-stock').value = prod?.stock ?? 20;
-    document.getElementById('pm-image').value = prod?.image || '/assets/shirts/tshirt-black.svg';
+    const imgUrl = prod?.image || '';
+    document.getElementById('pm-image').value = imgUrl;
+    updateImagePreview(imgUrl);
     document.getElementById('pm-sizes').value = (prod?.sizes || ['S', 'M', 'L', 'XL']).join(', ');
     document.getElementById('pm-colors').value = (prod?.colors || ['Black', 'White']).join(', ');
     document.getElementById('pm-desc').value = prod?.description || '';

@@ -2,6 +2,18 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-11-28] - Real High-Resolution Apparel Photos & Admin Image Upload
+### Added
+- **100 Real Apparel Photos (`src/catalog100.js`, `src/store.js`)**:
+  - Replaced SVG placeholder illustrations with 100 verified real fashion apparel photos (High-Resolution Unsplash CDN) categorized by T-Shirt (20), Oversize (20), Polo (20), Shirt (20), and Hoodie (20).
+  - Added query parameter indexing (`&shirt=001`..`&shirt=100`) preserving 100% uniqueness in catalog sets.
+  - Added migration logic in `Store` to seamlessly migrate existing local and Vercel Blob store records to real apparel photos while preserving admin prices, orders, and user data.
+  - Maintained offline/network graceful fallback to generated SVGs via `onerror` on all frontend `<img>` tags.
+- **Admin Image Upload & Live Preview (`public/admin.html`, `public/js/admin.js`)**:
+  - Replaced hardcoded SVG `<select>` in the Admin Product Modal with a dual-mode image input: custom Image URL or local file upload (`<input type="file">` via `FileReader` Base64) with live thumbnail preview.
+- **Visual Styling Enhancements (`public/css/styles.css`)**:
+  - Upgraded `.product-thumb` and `.cart-item img` to `object-fit: cover` with rounded borders and subtle hover zoom for a modern boutique look.
+
 ## [2026-11-27] - Live Vercel Deployment & 100-Shirt Catalog Verification
 ### Added
 - **Live Vercel Production Deployment (`shopap-mr-g11.vercel.app`)**:
