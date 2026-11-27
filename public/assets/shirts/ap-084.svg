@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#ECF5F1"/>
+  
+      <path d="M144 64 C162 28 238 28 256 64 L274 86 L346 138 L318 286 L282 282 L280 176 L280 362 L120 362 L120 176 L118 282 L82 286 L54 138 L126 86 Z" fill="#1F4D3A" stroke="#123325" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M158 66 C175 44 225 44 242 66 C230 96 170 96 158 66 Z" fill="#123325"/>
+      <path d="M152 252 L248 252 L262 332 L138 332 Z" fill="none" stroke="#123325" stroke-width="3"/>
+      <line x1="186" y1="90" x2="184" y2="144" stroke="#D1FAE5" stroke-width="3" stroke-linecap="round"/>
+      <line x1="214" y1="90" x2="216" y2="144" stroke="#D1FAE5" stroke-width="3" stroke-linecap="round"/>
+    
+  <rect x="218" y="150" width="32" height="36" rx="4" fill="#123325" opacity="0.65"/>
+      <text x="200" y="226" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#D1FAE5" opacity="0.9" letter-spacing="2">AP-HD-084</text>
+</svg>

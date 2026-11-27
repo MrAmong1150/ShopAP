@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#F3F4F6"/>
+  
+      <path d="M138 74 L166 54 L234 54 L262 74 L336 126 L312 276 L276 272 L272 162 L272 360 L128 360 L128 162 L124 272 L88 276 L64 126 Z" fill="#9CA3AF" stroke="#6B7280" stroke-width="4" stroke-linejoin="round"/>
+      <line x1="200" y1="74" x2="200" y2="360" stroke="#6B7280" stroke-width="3"/>
+      <path d="M166 54 L200 94 L234 54" fill="none" stroke="#6B7280" stroke-width="3"/>
+      <rect x="220" y="148" width="32" height="36" rx="4" fill="none" stroke="#6B7280" stroke-width="2.5"/>
+      <circle cx="200" cy="120" r="2.5" fill="#111827"/>
+      <circle cx="200" cy="170" r="2.5" fill="#111827"/>
+      <circle cx="200" cy="220" r="2.5" fill="#111827"/>
+      <circle cx="200" cy="270" r="2.5" fill="#111827"/>
+    
+  <rect x="218" y="150" width="32" height="36" rx="4" fill="#6B7280" opacity="0.65"/>
+      <text x="200" y="226" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#111827" opacity="0.9" letter-spacing="2">AP-SH-068</text>
+</svg>

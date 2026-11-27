@@ -2,13 +2,13 @@
 
 Repository: https://github.com/MrAmong1150/ShopAP.git
 
-เว็บขายเสื้อออนไลน์ระบบ Full-Stack ด้วย **Node.js + Express** พร้อมระบบสมัครสมาชิก/เข้าสู่ระบบ, หน้าแอดมินปรับแต่งราคาสินค้าและโปรโมชัน, ระบบตะกร้าสินค้า, และการชำระเงินผ่าน **PromptPay QR Code (จำลอง)** และ **โอนผ่านธนาคาร (จำลอง)**
+เว็บขายเสื้อออนไลน์ระบบ Full-Stack ด้วย **Node.js + Express** (รองรับการ Deploy บน **Vercel + Vercel Blob**) พร้อมสินค้าเสื้อ **100 แบบ 100 ราคาไม่ซ้ำกัน**, ระบบสมัครสมาชิก/เข้าสู่ระบบ, หน้าแอดมินปรับแต่งราคาและโปรโมชัน, ตะกร้าสินค้า, และการชำระเงินผ่าน **PromptPay QR Code (จำลอง)** และ **โอนผ่านธนาคาร (จำลอง)**
 
 ## Features
-- **หน้าร้านขายเสื้อ (`public/index.html`)**: ค้นหา กรองตามหมวดหมู่ (`T-Shirt`, `Oversize`, `Polo`, `Shirt`, `Hoodie`) เรียงราคา เลือกไซส์/สี และเพิ่มลงตะกร้าพร้อม Cart Drawer
+- **หน้าร้านขายเสื้อ 100 แบบ (`public/index.html`)**: เสื้อเริ่มต้น 100 รุ่นไม่ซ้ำกัน (หมวด `T-Shirt`, `Oversize`, `Polo`, `Shirt`, `Hoodie` หมวดละ 20 รุ่น) ราคาแตกต่างกันทุกตัว (`฿259 – ฿1,890`) พร้อมภาพ SVG ประจำรุ่น `public/assets/shirts/ap-001.svg` ถึง `ap-100.svg` ค้นหา กรองหมวดหมู่ เรียงราคา เลือกไซส์/สี และ Cart Drawer
 - **สมัครสมาชิก & เข้าสู่ระบบ (`public/login.html`)**: แฮชรหัสผ่านด้วย `crypto.scryptSync`, Session Cookie แบบ Signed HttpOnly, และรวมสินค้าจากตะกร้า Guest อัตโนมัติเมื่อล็อกอิน
 - **ระบบแอดมิน (`public/admin.html`)**:
-  - แก้ไขราคาขาย ราคาเดิม และสต็อกของเสื้อแต่ละรุ่นแบบ Inline หรือ Modal รวมถึงเพิ่ม/ลบสินค้า
+  - ค้นหาและกรองสินค้าในคลัง แก้ไขราคาขาย ราคาเดิม และสต็อกของเสื้อแต่ละรุ่นแบบ Inline หรือ Modal รวมถึงเพิ่ม/ลบสินค้า
   - **ปรับราคาแบบกลุ่ม (Bulk Price Adjustment)** ทั้งร้านหรือรายหมวดหมู่ (เป็น % หรือจำนวนบาท)
   - ตั้งค่าค่าจัดส่ง, ยอดขั้นต่ำส่งฟรี, ส่วนลดทั้งร้าน (%), เบอร์ PromptPay และบัญชีธนาคารรับโอน
   - ตรวจสอบสลิปและอัปเดตสถานะการชำระเงิน/การจัดส่งของลูกค้า
@@ -16,19 +16,24 @@ Repository: https://github.com/MrAmong1150/ShopAP.git
   - คำนวณราคา ส่วนลด และค่าส่งจากราคาปัจจุบันบนเซิร์ฟเวอร์
   - สร้าง **PromptPay QR Code (EMVCo)** ตามยอดจริงของคำสั่งซื้อ
   - รองรับการโอนผ่านบัญชีธนาคาร พร้อมแนบรูปสลิป (Base64 Preview) และเลขอ้างอิง
+- **Persistence**:
+  - รันในเครื่อง: บันทึกลง `data/store.json`
+  - บน Vercel: บันทึกถาวรลง **Vercel Blob** (`shopap/store.json` แบบ Private) เมื่อตั้งค่า `BLOB_READ_WRITE_TOKEN`
 
-## Demo Accounts (Seeded in `data/store.json`)
+## Demo Accounts (Seeded automatically)
 - **Admin**: `admin@shopap.com` / `Admin@1234`
 - **Customer**: `customer@shopap.com` / `Shop@1234`
 
 ## Project Structure
-- `server.js` — จุดเริ่มต้นรัน Express server (พอร์ต `3000` หรือ `process.env.PORT`)
+- `server.js` — Express entrypoint (รองรับทั้ง `node server.js` และ Vercel Express deployment)
 - `src/app.js` — API routes (Auth, Products, Cart, Checkout/Orders, Admin)
-- `src/store.js` — จัดการข้อมูลและการบันทึกแบบ Atomic ลง `data/store.json`
+- `src/catalog100.js` — ข้อมูลเสื้อ 100 รุ่น 100 ราคาไม่ซ้ำกัน
+- `scripts/generate-shirt-svgs.js` — สคริปต์สร้างภาพ SVG ประจำเสื้อทั้ง 100 รุ่น
+- `src/store.js` — จัดการข้อมูลและการบันทึกลง `data/store.json` หรือ Vercel Blob
 - `src/auth.js` — Password hashing และ Signed cookie session middleware
 - `src/promptpay.js` — ตัวสร้าง PromptPay EMVCo QR Payload และ QR Data URL
 - `public/` — หน้าเว็บ HTML, CSS, JavaScript และภาพ SVG เสื้อใน `public/assets/shirts/`
-- `tests/api.test.js` — Automated API & page tests
+- `tests/api.test.js` — Automated API & page tests (ตรวจสอบความครบถ้วนของสินค้า 100 รุ่นและทุก Flow)
 - `GEMINI.md` — กฎการอัปเดต `.md` ทุกครั้งที่มีการแก้ไขงาน
 
 ## Getting Started

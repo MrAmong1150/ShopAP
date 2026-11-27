@@ -58,6 +58,12 @@
     document.getElementById('product-modal-form').addEventListener('submit', saveProductModal);
     document.getElementById('settings-form').addEventListener('submit', saveSettings);
     document.getElementById('add-bank-btn').addEventListener('click', () => addBankRow({}));
+    document.getElementById('admin-prod-search').addEventListener('input', () => {
+      if (overview) renderProductsTable(overview.products);
+    });
+    document.getElementById('admin-prod-cat').addEventListener('change', () => {
+      if (overview) renderProductsTable(overview.products);
+    });
   }
 
   async function loadOverview() {
@@ -75,8 +81,18 @@
   }
 
   function renderProductsTable(products) {
+    const q = (document.getElementById('admin-prod-search')?.value || '').trim().toLowerCase();
+    const cat = document.getElementById('admin-prod-cat')?.value || 'ALL';
+    const filtered = products.filter((p) => {
+      if (cat !== 'ALL' && p.category !== cat) return false;
+      if (q && !`${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const countEl = document.getElementById('admin-prod-count');
+    if (countEl) countEl.textContent = `แสดง ${filtered.length} จาก ${products.length} รายการ`;
+
     const tbody = document.getElementById('admin-products-tbody');
-    tbody.innerHTML = products
+    tbody.innerHTML = filtered
       .map(
         (p) => `
         <tr data-pid="${escapeHtml(p.id)}">

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#ECF5F1"/>
+  
+      <path d="M126 74 L160 56 C176 74 224 74 240 56 L274 74 L356 128 L318 198 L282 172 L282 362 L118 362 L118 172 L82 198 L44 128 Z" fill="#1F4D3A" stroke="#123325" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M160 56 C176 82 224 82 240 56" stroke="#123325" stroke-width="5" fill="none"/>
+    
+  <rect x="166" y="168" width="68" height="24" rx="5" fill="#123325" opacity="0.88"/>
+      <text x="200" y="184" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#D1FAE5" letter-spacing="1.5">AP-OS-033</text>
+</svg>

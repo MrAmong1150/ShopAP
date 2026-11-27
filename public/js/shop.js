@@ -111,6 +111,11 @@
       items.sort((a, b) => Number(b.featured) - Number(a.featured));
     }
 
+    const countEl = document.getElementById('catalog-count');
+    if (countEl) {
+      countEl.textContent = `แสดง ${items.length} จาก ${allProducts.length} แบบเสื้อ`;
+    }
+
     const grid = document.getElementById('product-grid');
     if (items.length === 0) {
       grid.innerHTML = `<div class="card" style="padding:32px;text-align:center;grid-column:1/-1;">ไม่พบสินค้าที่ค้นหา</div>`;

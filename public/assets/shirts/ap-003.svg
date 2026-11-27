@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#EDF2F7"/>
+  
+      <path d="M135 72 L162 56 C175 72 225 72 238 56 L265 72 L338 118 L308 176 L274 156 L274 358 L126 358 L126 156 L92 176 L62 118 Z" fill="#1E3A5F" stroke="#102542" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M162 56 C176 80 224 80 238 56" stroke="#102542" stroke-width="5" fill="none"/>
+    
+  <line x1="146" y1="185" x2="254" y2="185" stroke="#CBD5E1" stroke-width="4" opacity="0.8"/>
+      <line x1="146" y1="196" x2="254" y2="196" stroke="#CBD5E1" stroke-width="2" opacity="0.6"/>
+      <text x="200" y="216" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#CBD5E1" letter-spacing="2">SHOPAP</text>
+</svg>

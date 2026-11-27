@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#EFF6FF"/>
+  
+      <path d="M138 76 L166 56 L234 56 L262 76 L334 120 L306 176 L272 156 L272 358 L128 358 L128 156 L94 176 L66 120 Z" fill="#2563EB" stroke="#1D4ED8" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M162 56 L200 104 L238 56 L222 48 L200 76 L178 48 Z" fill="#1D4ED8"/>
+      <rect x="195" y="90" width="10" height="50" rx="3" fill="#1D4ED8"/>
+      <circle cx="200" cy="105" r="2.5" fill="#DBEAFE"/>
+      <circle cx="200" cy="123" r="2.5" fill="#DBEAFE"/>
+    
+  <rect x="218" y="150" width="32" height="36" rx="4" fill="#1D4ED8" opacity="0.65"/>
+      <text x="200" y="226" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#DBEAFE" opacity="0.9" letter-spacing="2">AP-PL-052</text>
+</svg>

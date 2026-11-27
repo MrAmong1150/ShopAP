@@ -2,8 +2,12 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { hashPassword } = require('./auth');
+const { buildCatalog100 } = require('./catalog100');
 
-const DEFAULT_DATA_FILE = path.join(__dirname, '..', 'data', 'store.json');
+const DEFAULT_DATA_FILE = process.env.VERCEL
+  ? '/tmp/shopap-store.json'
+  : path.join(__dirname, '..', 'data', 'store.json');
+const BLOB_PATH = 'shopap/store.json';
 
 function createInitialData() {
   const now = new Date().toISOString();
@@ -48,128 +52,7 @@ function createInitialData() {
         },
       ],
     },
-    products: [
-      {
-        id: 'prd_01',
-        sku: 'AP-TS-001',
-        name: 'Heavyweight Essential Tee — Jet Black',
-        category: 'T-Shirt',
-        price: 390,
-        originalPrice: 490,
-        sizes: ['S', 'M', 'L', 'XL'],
-        colors: ['Jet Black', 'Ash Gray'],
-        stock: 42,
-        featured: true,
-        image: '/assets/shirts/tshirt-black.svg',
-        description: 'เสื้อยืดคอตตอน 100% ผ้าหนา 260 GSM ทรงสวยไม่ย้วย ระบายอากาศดีเยี่ยม',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_02',
-        sku: 'AP-OS-002',
-        name: 'Boxy Oversize Drop-Shoulder — Cream',
-        category: 'Oversize',
-        price: 450,
-        originalPrice: 550,
-        sizes: ['M', 'L', 'XL'],
-        colors: ['Warm Cream', 'Sand'],
-        stock: 30,
-        featured: true,
-        image: '/assets/shirts/oversize-cream.svg',
-        description: 'เสื้อโอเวอร์ไซส์ไหล่ตกสไตล์สตรีท เนื้อผ้า Combed Cotton นุ่มลื่น',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_03',
-        sku: 'AP-PL-003',
-        name: 'Minimal Knit Pique Polo — Deep Navy',
-        category: 'Polo',
-        price: 590,
-        originalPrice: 690,
-        sizes: ['S', 'M', 'L', 'XL'],
-        colors: ['Deep Navy', 'Ivory'],
-        stock: 25,
-        featured: true,
-        image: '/assets/shirts/polo-navy.svg',
-        description: 'เสื้อโปโลผ้าปิเก้ทอละเอียด ใส่ทำงานหรือลำลองก็ดูเนี้ยบ',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_04',
-        sku: 'AP-LN-004',
-        name: 'Relaxed Linen Resort Shirt — Sage',
-        category: 'Shirt',
-        price: 790,
-        originalPrice: 890,
-        sizes: ['S', 'M', 'L', 'XL'],
-        colors: ['Sage Green', 'White'],
-        stock: 18,
-        featured: true,
-        image: '/assets/shirts/linen-sage.svg',
-        description: 'เชิ้ตผ้าลินินผสมคอตตอน ใส่สบายเหมาะกับอากาศร้อน ไม่ระคายเคืองผิว',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_05',
-        sku: 'AP-HD-005',
-        name: 'Studio French Terry Hoodie — Charcoal',
-        category: 'Hoodie',
-        price: 1190,
-        originalPrice: 1390,
-        sizes: ['M', 'L', 'XL'],
-        colors: ['Charcoal', 'Heather Gray'],
-        stock: 15,
-        featured: false,
-        image: '/assets/shirts/hoodie-charcoal.svg',
-        description: 'ฮู้ดดี้ผ้า French Terry 380 GSM ทรง Boxy อบอุ่นกำลังดีสำหรับห้องแอร์และหน้าหนาว',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_06',
-        sku: 'AP-TS-006',
-        name: 'Graphic Heritage Print Tee — Optic White',
-        category: 'T-Shirt',
-        price: 420,
-        originalPrice: 490,
-        sizes: ['S', 'M', 'L', 'XL'],
-        colors: ['Optic White'],
-        stock: 36,
-        featured: false,
-        image: '/assets/shirts/graphic-white.svg',
-        description: 'เสื้อยืดสกรีนลายซิลค์สกรีนคมชัด สีไม่แตกหลังซัก',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_07',
-        sku: 'AP-SH-007',
-        name: 'Classic Oxford Button-Down — Sky Blue',
-        category: 'Shirt',
-        price: 750,
-        originalPrice: 850,
-        sizes: ['S', 'M', 'L', 'XL'],
-        colors: ['Sky Blue', 'White'],
-        stock: 22,
-        featured: false,
-        image: '/assets/shirts/oxford-blue.svg',
-        description: 'เชิ้ตอ็อกซ์ฟอร์ดทรง Smart Casual รีดง่าย ยับยาก',
-        updatedAt: now,
-      },
-      {
-        id: 'prd_08',
-        sku: 'AP-OS-008',
-        name: 'Vintage Wash Oversize Tee — Mocha',
-        category: 'Oversize',
-        price: 490,
-        originalPrice: 590,
-        sizes: ['M', 'L', 'XL'],
-        colors: ['Mocha', 'Espresso'],
-        stock: 28,
-        featured: false,
-        image: '/assets/shirts/stripe-mocha.svg',
-        description: 'เสื้อยืดฟอกสีวินเทจ เอกลักษณ์เฉพาะตัวทุกตัว เนื้อผ้านุ่มใส่สบาย',
-        updatedAt: now,
-      },
-    ],
+    products: buildCatalog100(),
     carts: {},
     orders: [],
   };
@@ -178,10 +61,19 @@ function createInitialData() {
 class Store {
   constructor(filePath = DEFAULT_DATA_FILE) {
     this.filePath = filePath;
+    this.useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN) && filePath === DEFAULT_DATA_FILE;
+    this.dirty = false;
+    this._blobInitialized = false;
     this.ensureLoaded();
   }
 
   ensureLoaded() {
+    if (this.useBlob) {
+      if (!this.data) {
+        this.data = createInitialData();
+      }
+      return;
+    }
     const dir = path.dirname(this.filePath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -195,10 +87,52 @@ class Store {
     }
   }
 
+  async ready() {
+    if (!this.useBlob) return;
+    const { get, put } = require('@vercel/blob');
+    try {
+      const result = await get(BLOB_PATH, { access: 'private', useCache: false });
+      if (result && result.statusCode === 200) {
+        const text = await new Response(result.stream).text();
+        this.data = JSON.parse(text);
+        this._blobInitialized = true;
+        return;
+      }
+    } catch (err) {
+      if (err && err.name !== 'BlobNotFoundError') {
+        throw err;
+      }
+    }
+    if (!this._blobInitialized) {
+      this.data = createInitialData();
+      await put(BLOB_PATH, JSON.stringify(this.data, null, 2), {
+        access: 'private',
+        allowOverwrite: true,
+        contentType: 'application/json',
+      });
+      this._blobInitialized = true;
+    }
+  }
+
   save() {
+    if (this.useBlob) {
+      this.dirty = true;
+      return;
+    }
     const tmpPath = `${this.filePath}.tmp`;
     fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), 'utf8');
     fs.renameSync(tmpPath, this.filePath);
+  }
+
+  async flush() {
+    if (!this.useBlob || !this.dirty) return;
+    const { put } = require('@vercel/blob');
+    await put(BLOB_PATH, JSON.stringify(this.data, null, 2), {
+      access: 'private',
+      allowOverwrite: true,
+      contentType: 'application/json',
+    });
+    this.dirty = false;
   }
 
   // --- Users ---

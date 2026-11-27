@@ -2,6 +2,19 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-11-27] - 100-Shirt Catalog & Vercel Deployment Prep
+### Added
+- **100 Unique Shirts Catalog (`src/catalog100.js`, `scripts/generate-shirt-svgs.js`)**:
+  - Replaced initial 8-item seed with 100 distinct shirts across 5 categories (`T-Shirt`, `Oversize`, `Polo`, `Shirt`, `Hoodie` — 20 unique styles each), with 100 unique names, SKUs (`AP-TS-001`..`AP-HD-100`), prices (`฿259`–`฿1,890`), descriptions, and 100 generated SVG illustrations (`public/assets/shirts/ap-001.svg`..`ap-100.svg`).
+- **Vercel & Cloud Persistence (`@vercel/blob`)**:
+  - Updated `server.js` to export the Express `app` cleanly for Vercel and only call `listen()` when run directly.
+  - Updated `src/store.js` and `src/app.js` to persist store state to Vercel Blob (`shopap/store.json`, private access) when `BLOB_READ_WRITE_TOKEN` is present, falling back to `/tmp/shopap-store.json` on Vercel or `data/store.json` locally.
+  - Added `.vercel` and `.env.local` to `.gitignore`.
+- **UI & Test Enhancements**:
+  - Added catalog item count indicator in `public/index.html` / `public/js/shop.js`.
+  - Added search and category filtering to the Admin product pricing table in `public/admin.html` / `public/js/admin.js`.
+  - Updated `tests/api.test.js` to assert 100 unique products, names, SKUs, prices, and images alongside full auth/cart/checkout/admin flows.
+
 ## [2026-11-27] - ShopAP E-Commerce Implementation
 ### Added
 - **Backend (`Node.js` + `Express`)**:
@@ -10,15 +23,9 @@ All notable changes to the **ShopAP** project will be documented in this file.
   - Implemented Admin APIs for inline/modal shirt price & stock editing, bulk price adjustments (% or THB), global discount %, shipping thresholds, PromptPay/bank settings, and order status updates.
   - Implemented Cart and Order APIs with server-side price/shipping calculation, EMVCo PromptPay QR code generation (`qrcode`), and simulated bank transfer with slip preview.
 - **Frontend (`public/`)**:
-  - Built `index.html` + `js/shop.js` (catalog, filters, size/color picker, slide-over cart drawer).
-  - Built `login.html` + `js/auth-page.js` (login & registration tabs with demo credential helpers).
-  - Built `checkout.html` + `js/checkout.js` and `orders.html` + `js/orders.js` (PromptPay QR & bank transfer simulation, slip upload, order history).
-  - Built `admin.html` + `js/admin.js` (KPI overview, product & bulk pricing editor, store/payment settings, order/slip verification).
-  - Added 8 local SVG shirt illustrations under `public/assets/shirts/`.
+  - Built `index.html`, `login.html`, `checkout.html`, `orders.html`, and `admin.html` with modular CSS/JS and initial SVG shirt illustrations.
 - **Tests & Hygiene**:
-  - Added `tests/api.test.js` covering auth, RBAC, Admin pricing, cart calculation, PromptPay QR checkout, bank transfer checkout, and HTML page serving.
-  - Added `.gitignore` to exclude `node_modules/` and runtime `data/store.json`.
-  - Updated `README.md` and `CHANGELOG.md`.
+  - Added `tests/api.test.js` and `.gitignore`, and updated `README.md` and `CHANGELOG.md`.
 
 ## [2026-11-27] - Initial Setup
 ### Added

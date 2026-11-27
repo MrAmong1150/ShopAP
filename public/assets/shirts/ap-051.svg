@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#F3F4F6"/>
+  
+      <path d="M138 76 L166 56 L234 56 L262 76 L334 120 L306 176 L272 156 L272 358 L128 358 L128 156 L94 176 L66 120 Z" fill="#9CA3AF" stroke="#6B7280" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M162 56 L200 104 L238 56 L222 48 L200 76 L178 48 Z" fill="#6B7280"/>
+      <rect x="195" y="90" width="10" height="50" rx="3" fill="#6B7280"/>
+      <circle cx="200" cy="105" r="2.5" fill="#111827"/>
+      <circle cx="200" cy="123" r="2.5" fill="#111827"/>
+    
+  <line x1="146" y1="185" x2="254" y2="185" stroke="#111827" stroke-width="4" opacity="0.8"/>
+      <line x1="146" y1="196" x2="254" y2="196" stroke="#111827" stroke-width="2" opacity="0.6"/>
+      <text x="200" y="216" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#111827" letter-spacing="2">SHOPAP</text>
+</svg>

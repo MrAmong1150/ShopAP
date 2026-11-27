@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#F4F2FA"/>
+  
+      <path d="M135 72 L162 56 C175 72 225 72 238 56 L265 72 L338 118 L308 176 L274 156 L274 358 L126 358 L126 156 L92 176 L62 118 Z" fill="#8B7EC8" stroke="#6558A6" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M162 56 C176 80 224 80 238 56" stroke="#6558A6" stroke-width="5" fill="none"/>
+    
+  <rect x="218" y="150" width="32" height="36" rx="4" fill="#6558A6" opacity="0.65"/>
+      <text x="200" y="226" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#EDE9FE" opacity="0.9" letter-spacing="2">AP-TS-020</text>
+</svg>

@@ -44,7 +44,11 @@ async function runTests() {
 
     const catalog = await jsonReq(baseUrl, '/api/products');
     assert.strictEqual(catalog.status, 200);
-    assert.ok(catalog.data.products.length >= 8);
+    assert.strictEqual(catalog.data.products.length, 100);
+    assert.strictEqual(new Set(catalog.data.products.map((p) => p.name)).size, 100);
+    assert.strictEqual(new Set(catalog.data.products.map((p) => p.sku)).size, 100);
+    assert.strictEqual(new Set(catalog.data.products.map((p) => p.price)).size, 100);
+    assert.strictEqual(new Set(catalog.data.products.map((p) => p.image)).size, 100);
 
     // 2. Register customer + duplicate rejection
     const reg = await jsonReq(baseUrl, '/api/auth/register', {
@@ -53,7 +57,7 @@ async function runTests() {
         name: 'Test Buyer',
         email: 'buyer@example.com',
         password: 'password123',
-        guestCart: [{ productId: 'prd_01', size: 'L', color: 'Jet Black', qty: 2 }],
+        guestCart: [{ productId: 'prd_001', size: 'L', color: 'Jet Black', qty: 2 }],
       },
     });
     assert.strictEqual(reg.status, 201);
@@ -80,8 +84,8 @@ async function runTests() {
     assert.strictEqual(adminLogin.data.user.role, 'admin');
     const adminCookie = adminLogin.cookie;
 
-    // Admin updates prd_01 price to 500 and global discount to 10%
-    const updateProd = await jsonReq(baseUrl, '/api/admin/products/prd_01', {
+    // Admin updates prd_001 price to 500 and global discount to 10%
+    const updateProd = await jsonReq(baseUrl, '/api/admin/products/prd_001', {
       method: 'PUT',
       cookie: adminCookie,
       body: { price: 500, originalPrice: 600 },
@@ -123,11 +127,11 @@ async function runTests() {
     assert.ok(orderRes.data.qr.qrDataUrl.startsWith('data:image/png;base64,'));
     assert.ok(orderRes.data.qr.payload.includes('A000000677010111'));
 
-    // Verify cart is cleared and stock deducted (42 - 2 = 40)
+    // Verify cart is cleared and stock deducted (15 - 2 = 13)
     const emptyCart = await jsonReq(baseUrl, '/api/cart', { cookie: customerCookie });
     assert.strictEqual(emptyCart.data.items.length, 0);
-    const prodAfter = await jsonReq(baseUrl, '/api/products/prd_01');
-    assert.strictEqual(prodAfter.data.product.stock, 40);
+    const prodAfter = await jsonReq(baseUrl, '/api/products/prd_001');
+    assert.strictEqual(prodAfter.data.product.stock, 13);
 
     // 7. Admin bulk price adjustment & order status update
     const bulkRes = await jsonReq(baseUrl, '/api/admin/bulk-price', {
@@ -136,7 +140,7 @@ async function runTests() {
       body: { category: 'T-Shirt', mode: 'fixed', value: 50 },
     });
     assert.strictEqual(bulkRes.status, 200);
-    const prdAfterBulk = bulkRes.data.products.find((p) => p.id === 'prd_01');
+    const prdAfterBulk = bulkRes.data.products.find((p) => p.id === 'prd_001');
     assert.strictEqual(prdAfterBulk.price, 550);
 
     const patchOrder = await jsonReq(baseUrl, `/api/admin/orders/${orderRes.data.order.id}`, {
@@ -151,7 +155,7 @@ async function runTests() {
     await jsonReq(baseUrl, '/api/cart', {
       method: 'POST',
       cookie: customerCookie,
-      body: { productId: 'prd_02', size: 'M', color: 'Warm Cream', qty: 1 },
+      body: { productId: 'prd_021', size: 'M', color: 'Sage Green', qty: 1 },
     });
     const bankOrderRes = await jsonReq(baseUrl, '/api/orders', {
       method: 'POST',

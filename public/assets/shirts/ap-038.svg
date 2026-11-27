@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" fill="none">
+  <rect width="400" height="420" rx="24" fill="#F4F4F5"/>
+  
+      <path d="M126 74 L160 56 C176 74 224 74 240 56 L274 74 L356 128 L318 198 L282 172 L282 362 L118 362 L118 172 L82 198 L44 128 Z" fill="#18181B" stroke="#09090B" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M160 56 C176 82 224 82 240 56" stroke="#09090B" stroke-width="5" fill="none"/>
+    
+  <circle cx="200" cy="194" r="30" fill="#09090B" opacity="0.85"/>
+      <text x="200" y="198" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#E4E4E7" letter-spacing="1.5">AP#038</text>
+</svg>

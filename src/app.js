@@ -42,8 +42,19 @@ function createApp(store) {
   const { attachUser, requireAuth, requireAdmin } = createAuthMiddleware(store);
 
   app.use(express.json({ limit: '5mb' }));
-  app.use(attachUser);
   app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  app.use('/api', (req, res, next) => {
+    const origJson = res.json.bind(res);
+    res.json = (body) => {
+      if (!store.dirty) return origJson(body);
+      store.flush().then(() => origJson(body)).catch(next);
+      return res;
+    };
+    Promise.resolve(store.ready())
+      .then(() => attachUser(req, res, next))
+      .catch(next);
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
