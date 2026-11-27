@@ -1,6 +1,12 @@
 # ShopAP — Shirt E-Commerce Web Application
 
-Repository: https://github.com/MrAmong1150/ShopAP.git
+Repository: https://github.com/MrAmong1150/ShopAP.git  
+Live Deployment:
+- **Production Storefront**: [https://shopap.vercel.app](https://shopap.vercel.app) (หรือ [https://shopap-mr-g11.vercel.app](https://shopap-mr-g11.vercel.app))
+- **Admin Dashboard**: [https://shopap-mr-g11.vercel.app/admin.html](https://shopap-mr-g11.vercel.app/admin.html)
+
+> [!NOTE]
+> เมื่อเข้าชมผ่านโปรเจกต์ของทีม Vercel หากมีการเปิด Deployment Protection (Vercel Authentication) ไว้ เจ้าของบัญชี (`mramong1150`) สามารถเข้าได้ทันที หรือสามารถตั้งค่าเปิดให้บุคคลทั่วไปเข้าได้โดยไปที่ Vercel Dashboard -> Project `shopap` -> **Settings** -> **Deployment Protection** -> ปิด **Vercel Authentication** ครับ
 
 เว็บขายเสื้อออนไลน์ระบบ Full-Stack ด้วย **Node.js + Express** (รองรับการ Deploy บน **Vercel + Vercel Blob**) พร้อมสินค้าเสื้อ **100 แบบ 100 ราคาไม่ซ้ำกัน**, ระบบสมัครสมาชิก/เข้าสู่ระบบ, หน้าแอดมินปรับแต่งราคาและโปรโมชัน, ตะกร้าสินค้า, และการชำระเงินผ่าน **PromptPay QR Code (จำลอง)** และ **โอนผ่านธนาคาร (จำลอง)**
 

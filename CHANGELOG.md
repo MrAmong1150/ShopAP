@@ -2,6 +2,13 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-11-27] - Live Vercel Deployment & 100-Shirt Catalog Verification
+### Added
+- **Live Vercel Production Deployment (`shopap-mr-g11.vercel.app`)**:
+  - Successfully deployed to Vercel production under team `mr-g11` with aliases `shopap.vercel.app` and `shopap-mr-g11.vercel.app`.
+  - Configured `@vercel/blob` storage (`shopap-store`) in `sin1` region for persistent JSON state across serverless invocations.
+  - Added live production links and Vercel Authentication guidance to `README.md`.
+
 ## [2026-11-27] - 100-Shirt Catalog & Vercel Deployment Prep
 ### Added
 - **100 Unique Shirts Catalog (`src/catalog100.js`, `scripts/generate-shirt-svgs.js`)**:
