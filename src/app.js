@@ -9,6 +9,7 @@ const {
   createAuthMiddleware,
 } = require('./auth');
 const { generatePromptPayQrDataUrl } = require('./promptpay');
+const { renderShirtSvgByNum } = require('./catalog100');
 
 function mergeGuestCart(store, userId, guestCart) {
   if (!Array.isArray(guestCart) || guestCart.length === 0) return;
@@ -43,6 +44,14 @@ function createApp(store) {
 
   app.use(express.json({ limit: '5mb' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  app.get('/assets/shirts/ap-:num.svg', (req, res) => {
+    const svg = renderShirtSvgByNum(req.params.num);
+    if (!svg) return res.status(404).end();
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(svg);
+  });
 
   app.use('/api', (req, res, next) => {
     const origJson = res.json.bind(res);
