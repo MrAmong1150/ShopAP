@@ -1,11 +1,15 @@
 (async function () {
-  const { formatTHB, escapeHtml, apiFetch, getCurrentUser, renderNavbar, showToast } = window.ShopAP;
+  const { formatTHB, escapeHtml, apiFetch, getCurrentUser, getCartSummary, renderNavbar, mountCartDrawer, showToast } = window.ShopAP;
 
   let overview = null;
 
   async function init() {
     const user = await getCurrentUser();
     renderNavbar(user, 'admin');
+    const cartDrawer = mountCartDrawer(() => user);
+    if (user) {
+      getCartSummary(user).then((s) => cartDrawer.renderDrawerSummary(s)).catch(() => {});
+    }
 
     if (!user || user.role !== 'admin') {
       document.getElementById('admin-denied').style.display = 'block';
@@ -24,9 +28,34 @@
         btn.classList.add('active');
         const tab = btn.dataset.adminTab;
         document.getElementById('tab-pricing').style.display = tab === 'pricing' ? 'block' : 'none';
+        document.getElementById('tab-coupons').style.display = tab === 'coupons' ? 'block' : 'none';
         document.getElementById('tab-settings').style.display = tab === 'settings' ? 'block' : 'none';
         document.getElementById('tab-orders').style.display = tab === 'orders' ? 'block' : 'none';
       });
+    });
+
+    document.getElementById('coupon-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const maxRaw = document.getElementById('cp-max').value.trim();
+      try {
+        await apiFetch('/api/admin/coupons', {
+          method: 'POST',
+          body: JSON.stringify({
+            code: document.getElementById('cp-code').value.trim().toUpperCase(),
+            title: document.getElementById('cp-title').value.trim(),
+            type: document.getElementById('cp-type').value,
+            value: Number(document.getElementById('cp-value').value),
+            minSpend: Number(document.getElementById('cp-min').value),
+            maxDiscount: maxRaw === '' ? null : Number(maxRaw),
+            description: document.getElementById('cp-desc').value.trim(),
+          }),
+        });
+        e.target.reset();
+        showToast('บันทึกคูปองโปรโมชันแล้ว');
+        await loadOverview();
+      } catch (err) {
+        showToast(err.message, true);
+      }
     });
 
     document.getElementById('bulk-price-form').addEventListener('submit', async (e) => {
@@ -94,8 +123,69 @@
     document.getElementById('kpi-products').textContent = stats.totalProducts;
 
     renderProductsTable(products);
+    renderCouponsTable(settings.coupons || []);
     renderSettingsForm(settings);
     renderOrdersTable(orders);
+  }
+
+  function renderCouponsTable(coupons) {
+    const tbody = document.getElementById('admin-coupons-tbody');
+    if (!tbody) return;
+    if (coupons.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">ยังไม่มีคูปองโปรโมชัน</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = coupons
+      .map((c) => {
+        const typeLabel =
+          c.type === 'free_shipping'
+            ? 'ส่งฟรี 100%'
+            : c.type === 'percent'
+              ? `ลด ${c.value}%${c.maxDiscount ? ` (สูงสุด ${formatTHB(c.maxDiscount)})` : ''}`
+              : `ลด ${formatTHB(c.value)}`;
+        const active = c.active !== false;
+        return `
+          <tr>
+            <td><strong style="font-family:monospace;font-size:0.95rem;">${escapeHtml(c.code)}</strong></td>
+            <td>
+              <strong>${escapeHtml(c.title)}</strong>
+              <div style="font-size:0.78rem;color:var(--muted);">${escapeHtml(c.description || '')}</div>
+            </td>
+            <td>${escapeHtml(typeLabel)}</td>
+            <td>${c.minSpend > 0 ? formatTHB(c.minSpend) : 'ไม่มีขั้นต่ำ'}</td>
+            <td><span class="badge ${active ? 'badge-success' : 'badge-danger'}">${active ? 'เปิดใช้งาน' : 'ปิดอยู่'}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-outline btn-sm" data-toggle-coupon="${escapeHtml(c.code)}" data-next-active="${!active}">${active ? 'ปิด' : 'เปิด'}</button>
+                <button type="button" class="btn btn-danger btn-sm" data-del-coupon="${escapeHtml(c.code)}">ลบ</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    tbody.querySelectorAll('[data-toggle-coupon]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await apiFetch(`/api/admin/coupons/${encodeURIComponent(btn.dataset.toggleCoupon)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: btn.dataset.nextActive === 'true' }),
+        });
+        showToast('อัปเดตสถานะคูปองแล้ว');
+        await loadOverview();
+      });
+    });
+
+    tbody.querySelectorAll('[data-del-coupon]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await apiFetch(`/api/admin/coupons/${encodeURIComponent(btn.dataset.delCoupon)}`, {
+          method: 'DELETE',
+        });
+        showToast('ลบคูปองแล้ว');
+        await loadOverview();
+      });
+    });
   }
 
   function renderProductsTable(products) {
@@ -336,7 +426,10 @@
             <div><strong>${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.phone)})</div>
             <div style="font-size:0.8rem;color:var(--muted);max-width:260px;">${escapeHtml(o.address)}</div>
           </td>
-          <td><strong>${formatTHB(o.total)}</strong></td>
+          <td>
+            <strong>${formatTHB(o.total)}</strong>
+            ${o.couponCode ? `<div style="font-size:0.76rem;color:var(--violet);">คูปอง ${escapeHtml(o.couponCode)}</div>` : ''}
+          </td>
           <td>
             <div>${o.paymentMethod === 'promptpay' ? 'PromptPay QR' : 'โอนธนาคาร'}</div>
             ${o.transferRef ? `<div style="font-size:0.78rem;color:var(--muted);">Ref: ${escapeHtml(o.transferRef)}</div>` : ''}

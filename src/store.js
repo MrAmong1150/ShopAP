@@ -9,6 +9,111 @@ const DEFAULT_DATA_FILE = process.env.VERCEL
   : path.join(__dirname, '..', 'data', 'store.json');
 const BLOB_PATH = 'shopap/store.json';
 
+function createDefaultCoupons() {
+  return [
+    {
+      code: 'SHOPAP100',
+      title: 'ลดทันที ฿100',
+      description: 'ใช้ได้กับเสื้อทุกหมวดหมู่ เมื่อมียอดสั่งซื้อครบ ฿900',
+      type: 'fixed',
+      value: 100,
+      maxDiscount: null,
+      minSpend: 900,
+      badge: 'HOT DEAL',
+      accent: 'amber',
+      category: 'coupon',
+      active: true,
+    },
+    {
+      code: 'NEWLOOK15',
+      title: 'ลดเพิ่ม 15%',
+      description: 'ลดสูงสุด ฿300 เมื่อช้อปครบ ฿600 (ใช้ร่วมกับสินค้าราคาโปรฯ ได้)',
+      type: 'percent',
+      value: 15,
+      maxDiscount: 300,
+      minSpend: 600,
+      badge: 'BEST VALUE',
+      accent: 'violet',
+      category: 'coupon',
+      active: true,
+    },
+    {
+      code: 'FREESHIP',
+      title: 'ส่งฟรีทันที',
+      description: 'ฟรีค่าจัดส่งทุกพื้นที่ เมื่อยอดสินค้าครบ ฿350',
+      type: 'free_shipping',
+      value: 100,
+      maxDiscount: null,
+      minSpend: 350,
+      badge: 'FREE SHIPPING',
+      accent: 'emerald',
+      category: 'shipping',
+      active: true,
+    },
+    {
+      code: 'VIP250',
+      title: 'ลดจุใจ ฿250',
+      description: 'สำหรับสายเหมาหรือซื้อฝาก เมื่อช้อปครบ ฿1,800',
+      type: 'fixed',
+      value: 250,
+      maxDiscount: null,
+      minSpend: 1800,
+      badge: 'VIP TIER',
+      accent: 'rose',
+      category: 'bundle',
+      active: true,
+    },
+    {
+      code: 'LUCKY80',
+      title: 'โบนัสวงล้อ ลด ฿80',
+      description: 'คูปองพิเศษสำหรับผู้หมุนวงล้อ ShopAP เมื่อช้อปครบ ฿500',
+      type: 'fixed',
+      value: 80,
+      maxDiscount: null,
+      minSpend: 500,
+      badge: 'LUCKY WHEEL',
+      accent: 'sky',
+      category: 'coupon',
+      active: true,
+    },
+  ];
+}
+
+function createDefaultPromotions() {
+  return [
+    {
+      id: 'promo_flash',
+      type: 'flash_sale',
+      badge: 'FLASH SALE',
+      title: 'Flash Deal ลดแรงสูงสุด 18% — เสื้อคัดพิเศษประจำวัน',
+      subtitle: 'เสื้อยืดพรีเมียม โอเวอร์ไซส์สตรีท โปโล และฮู้ดดี้ ราคาโปรโมชั่นจำนวนจำกัด',
+      ctaText: 'ช้อปดีลลดราคา',
+      ctaHref: '/index.html?sale=1',
+      active: true,
+    },
+    {
+      id: 'promo_bundle',
+      type: 'bundle',
+      badge: 'BUNDLE & SAVE',
+      title: 'ช้อปครบ 2 ตัวขึ้นไป ปลดล็อกโค้ดลด ฿100 – ฿250 + ส่งฟรี',
+      subtitle: 'จับคู่เสื้อยืดกับโอเวอร์ไซส์หรือฮู้ดดี้ แล้วกดใช้โค้ด SHOPAP100 หรือ VIP250 ได้ทันที',
+      ctaText: 'เลือกเสื้อจับคู่เลย',
+      ctaHref: '/index.html',
+      active: true,
+    },
+    {
+      id: 'promo_freeship',
+      type: 'shipping',
+      badge: 'FREE DELIVERY',
+      title: 'ส่งฟรีทั่วไทย เมื่อยอดครบเกณฑ์ หรือใช้โค้ด FREESHIP',
+      subtitle: 'แพ็กส่งไวทุกวัน รองรับ PromptPay QR อัตโนมัติและโอนผ่านบัญชีธนาคาร',
+      ctaText: 'เลือกซื้อสินค้าทั้งหมด',
+      ctaHref: '/index.html',
+      active: true,
+    },
+  ];
+}
+
 function createInitialData() {
   const now = new Date().toISOString();
   return {
@@ -51,9 +156,12 @@ function createInitialData() {
           accountNumber: '409-8-76543-2',
         },
       ],
+      coupons: createDefaultCoupons(),
+      promotions: createDefaultPromotions(),
     },
     products: buildCatalog100(),
     carts: {},
+    cartCoupons: {},
     orders: [],
   };
 }
@@ -89,20 +197,41 @@ class Store {
   }
 
   async migrateImages() {
-    if (!Array.isArray(this.data?.products)) return;
-    const freshCatalog = buildCatalog100();
-    const map = new Map(freshCatalog.map((p) => [p.id, p]));
+    if (!this.data) return;
     let modified = false;
-    for (const p of this.data.products) {
-      if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-')) {
-        const fresh = map.get(p.id);
-        if (fresh?.image) {
-          p.image = fresh.image;
-          if (fresh.svgImage) p.svgImage = fresh.svgImage;
-          modified = true;
+
+    if (!this.data.cartCoupons) {
+      this.data.cartCoupons = {};
+      modified = true;
+    }
+    if (!this.data.settings) {
+      this.data.settings = createInitialData().settings;
+      modified = true;
+    }
+    if (!Array.isArray(this.data.settings.coupons) || this.data.settings.coupons.length === 0) {
+      this.data.settings.coupons = createDefaultCoupons();
+      modified = true;
+    }
+    if (!Array.isArray(this.data.settings.promotions) || this.data.settings.promotions.length === 0) {
+      this.data.settings.promotions = createDefaultPromotions();
+      modified = true;
+    }
+
+    if (Array.isArray(this.data.products)) {
+      const freshCatalog = buildCatalog100();
+      const map = new Map(freshCatalog.map((p) => [p.id, p]));
+      for (const p of this.data.products) {
+        if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-')) {
+          const fresh = map.get(p.id);
+          if (fresh?.image) {
+            p.image = fresh.image;
+            if (fresh.svgImage) p.svgImage = fresh.svgImage;
+            modified = true;
+          }
         }
       }
     }
+
     if (modified) {
       this.save();
       if (this.useBlob) {
@@ -213,6 +342,80 @@ class Store {
     }
     this.save();
     return s;
+  }
+
+  // --- Promotions & Coupons ---
+  getCoupons({ includeInactive = false } = {}) {
+    const list = Array.isArray(this.data.settings?.coupons) ? this.data.settings.coupons : [];
+    return includeInactive ? list : list.filter((c) => c.active !== false);
+  }
+
+  getPromotions({ includeInactive = false } = {}) {
+    const list = Array.isArray(this.data.settings?.promotions) ? this.data.settings.promotions : [];
+    return includeInactive ? list : list.filter((p) => p.active !== false);
+  }
+
+  upsertCoupon(input) {
+    if (!Array.isArray(this.data.settings.coupons)) {
+      this.data.settings.coupons = [];
+    }
+    const code = String(input.code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '');
+    if (!code || code.length < 3) return null;
+
+    const type = ['fixed', 'percent', 'free_shipping'].includes(input.type) ? input.type : 'fixed';
+    const nextCoupon = {
+      code,
+      title: String(input.title || code).trim(),
+      description: String(input.description || '').trim(),
+      type,
+      value: type === 'free_shipping' ? 100 : Math.max(1, Number(input.value) || 0),
+      maxDiscount:
+        input.maxDiscount !== undefined && input.maxDiscount !== null && input.maxDiscount !== ''
+          ? Math.max(1, Number(input.maxDiscount))
+          : null,
+      minSpend: Math.max(0, Number(input.minSpend) || 0),
+      badge: String(input.badge || 'PROMO').trim(),
+      accent: String(input.accent || 'amber').trim(),
+      category: String(input.category || (type === 'free_shipping' ? 'shipping' : 'coupon')).trim(),
+      active: input.active !== false,
+    };
+
+    const idx = this.data.settings.coupons.findIndex((c) => c.code.toUpperCase() === code);
+    if (idx >= 0) {
+      this.data.settings.coupons[idx] = nextCoupon;
+    } else {
+      this.data.settings.coupons.unshift(nextCoupon);
+    }
+    this.save();
+    return nextCoupon;
+  }
+
+  updateCoupon(code, patch) {
+    const norm = String(code || '').trim().toUpperCase();
+    const coupon = (this.data.settings.coupons || []).find((c) => c.code.toUpperCase() === norm);
+    if (!coupon) return null;
+    if (patch.title !== undefined) coupon.title = String(patch.title).trim();
+    if (patch.description !== undefined) coupon.description = String(patch.description).trim();
+    if (patch.active !== undefined) coupon.active = Boolean(patch.active);
+    if (patch.minSpend !== undefined) coupon.minSpend = Math.max(0, Number(patch.minSpend) || 0);
+    if (patch.value !== undefined && coupon.type !== 'free_shipping') {
+      coupon.value = Math.max(1, Number(patch.value) || coupon.value);
+    }
+    this.save();
+    return coupon;
+  }
+
+  deleteCoupon(code) {
+    const norm = String(code || '').trim().toUpperCase();
+    const list = this.data.settings.coupons || [];
+    const idx = list.findIndex((c) => c.code.toUpperCase() === norm);
+    if (idx === -1) return false;
+    list.splice(idx, 1);
+    this.save();
+    return true;
   }
 
   // --- Products ---
@@ -328,7 +531,22 @@ class Store {
     this.save();
   }
 
-  computeCartSummary(rawItems) {
+  getCartCoupon(userId) {
+    return (this.data.cartCoupons && this.data.cartCoupons[userId]) || null;
+  }
+
+  setCartCoupon(userId, couponCode) {
+    if (!this.data.cartCoupons) this.data.cartCoupons = {};
+    const norm = couponCode ? String(couponCode).trim().toUpperCase() : '';
+    if (!norm) {
+      delete this.data.cartCoupons[userId];
+    } else {
+      this.data.cartCoupons[userId] = norm;
+    }
+    this.save();
+  }
+
+  computeCartSummary(rawItems, couponCode = null) {
     const settings = this.getSettings();
     const detailedItems = [];
     let subtotal = 0;
@@ -358,13 +576,47 @@ class Store {
     const discountPercent = Number(settings.globalDiscountPercent) || 0;
     const discountAmount = Math.round((subtotal * discountPercent) / 100);
     const afterDiscount = Math.max(0, subtotal - discountAmount);
+
+    let appliedCoupon = null;
+    let couponDiscountAmount = 0;
+    let couponFreeShipping = false;
+    let couponTitle = null;
+    let couponError = null;
+
+    const normCode = couponCode ? String(couponCode).trim().toUpperCase() : '';
+    if (normCode) {
+      const coupon = this.getCoupons().find((c) => c.code.toUpperCase() === normCode);
+      if (!coupon) {
+        couponError = `ไม่พบโค้ดส่วนลด "${normCode}" หรือคูปองถูกปิดใช้งานแล้ว`;
+      } else if (detailedItems.length === 0) {
+        couponError = 'กรุณาเพิ่มสินค้าลงตะกร้าก่อนใช้โค้ดส่วนลด';
+      } else if (afterDiscount < (Number(coupon.minSpend) || 0)) {
+        couponError = `โค้ด ${coupon.code} ใช้ได้เมื่อยอดซื้อครบ ฿${Number(coupon.minSpend).toLocaleString('th-TH')} (ขาดอีก ฿${Number(coupon.minSpend - afterDiscount).toLocaleString('th-TH')})`;
+      } else {
+        appliedCoupon = coupon.code;
+        couponTitle = coupon.title;
+        if (coupon.type === 'fixed') {
+          couponDiscountAmount = Math.min(afterDiscount, Math.max(0, Number(coupon.value) || 0));
+        } else if (coupon.type === 'percent') {
+          let pctOff = Math.round((afterDiscount * (Number(coupon.value) || 0)) / 100);
+          if (coupon.maxDiscount && Number(coupon.maxDiscount) > 0) {
+            pctOff = Math.min(pctOff, Number(coupon.maxDiscount));
+          }
+          couponDiscountAmount = Math.min(afterDiscount, Math.max(0, pctOff));
+        } else if (coupon.type === 'free_shipping') {
+          couponFreeShipping = true;
+        }
+      }
+    }
+
+    const afterCoupon = Math.max(0, afterDiscount - couponDiscountAmount);
     const shippingFee =
       detailedItems.length === 0
         ? 0
-        : afterDiscount >= settings.freeShippingThreshold
+        : couponFreeShipping || afterCoupon >= settings.freeShippingThreshold
           ? 0
           : settings.shippingFee;
-    const total = afterDiscount + shippingFee;
+    const total = afterCoupon + shippingFee;
 
     return {
       items: detailedItems,
@@ -372,6 +624,11 @@ class Store {
       subtotal,
       discountPercent,
       discountAmount,
+      couponCode: appliedCoupon,
+      couponTitle,
+      couponDiscountAmount,
+      couponFreeShipping,
+      couponError,
       shippingFee,
       freeShippingThreshold: settings.freeShippingThreshold,
       total,

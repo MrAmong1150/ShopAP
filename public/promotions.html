@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>โปรโมชัน & คูปองส่วนลด — ShopAP</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <a href="#coupons" id="promo-bar" class="promo-bar">
+    <span>รวมโค้ดส่วนลด Flash Sale และดีลส่งฟรี ShopAP</span>
+    <span class="promo-bar-cta">เก็บโค้ดด้านล่าง ↓</span>
+  </a>
+  <div id="navbar-host"></div>
+
+  <main class="container page-section" style="padding-top:10px;">
+    <!-- Promo Hero & Countdown -->
+    <section class="promo-hero">
+      <div>
+        <div class="hero-eyebrow">🔥 SHOPAP PROMOTION CENTER</div>
+        <h1>รวมโปรโมชันแรง โค้ดส่วนลด &amp; ดีลแฟลชเซลล์</h1>
+        <p>เก็บคูปองลดสูงสุด ฿250 หรือลดเพิ่ม 15% ใช้ได้จริงทั้งตะกร้าและหน้าชำระเงิน พร้อมหมุนวงล้อลุ้นโค้ดพิเศษและเช็กดีลเสื้อราคาพิเศษประจำวัน</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="#coupons" class="btn btn-accent">🎟️ เก็บโค้ดส่วนลดเลย</a>
+          <a href="#lucky-wheel" class="btn btn-glass">🎡 หมุนวงล้อรับคูปอง</a>
+          <a href="#flash-deals" class="btn btn-glass">⚡ ดูสินค้า Flash Sale</a>
+        </div>
+      </div>
+
+      <div class="countdown-panel">
+        <div style="font-size:0.82rem;font-weight:700;color:#fde68a;letter-spacing:0.05em;">⚡ FLASH SALE สิ้นสุดรอบนี้ใน</div>
+        <div class="countdown-grid">
+          <div class="countdown-tile">
+            <strong id="cd-hours">00</strong>
+            <span>ชั่วโมง</span>
+          </div>
+          <div class="countdown-tile">
+            <strong id="cd-mins">00</strong>
+            <span>นาที</span>
+          </div>
+          <div class="countdown-tile">
+            <strong id="cd-secs">00</strong>
+            <span>วินาที</span>
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:0.8rem;color:#cbd5e1;" id="promo-global-banner">
+          คัดสรรเสื้อลดราคาพิเศษสูงสุด 18% พร้อมส่งฟรีเมื่อครบเกณฑ์
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Cart Tier Progress -->
+    <section class="tier-banner" id="tier-banner">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="font-size:1.02rem;">🎯 เช็กสิทธิ์ส่วนลดในตะกร้าของคุณตอนนี้</strong>
+          <div id="tier-status-text" style="font-size:0.88rem;color:var(--muted);margin-top:2px;">กำลังคำนวณยอดตะกร้า...</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="promo-open-cart-btn" class="btn btn-outline btn-sm">เปิดตะกร้าสินค้า</button>
+          <a href="/index.html" class="btn btn-primary btn-sm">ช้อปเพิ่มเลย</a>
+        </div>
+      </div>
+      <div class="shipping-progress-track" style="height:10px;margin-top:12px;">
+        <div id="tier-progress-fill" class="shipping-progress-fill" style="width:0%;"></div>
+      </div>
+      <div class="tier-steps" id="tier-steps"></div>
+    </section>
+
+    <!-- Active Campaigns -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>📣 แคมเปญพิเศษประจำร้าน</h2>
+          <p>สิทธิพิเศษและโปรโมชันที่กำลังเปิดใช้งานอยู่ตอนนี้</p>
+        </div>
+      </div>
+      <div class="campaign-grid" id="campaigns-host"></div>
+    </section>
+
+    <!-- Coupon Vault -->
+    <section id="coupons">
+      <div class="section-head">
+        <div>
+          <h2>🎟️ คลังโค้ดส่วนลด (คลิกเก็บหรือใช้ทันที)</h2>
+          <p>เมื่อกด "ใช้โค้ดนี้" ระบบจะบันทึกโค้ดและคำนวณส่วนลดให้อัตโนมัติในตะกร้าและหน้าชำระเงิน</p>
+        </div>
+        <div class="category-pills" id="coupon-filter-pills">
+          <button type="button" class="pill active" data-ctype="ALL">ทั้งหมด</button>
+          <button type="button" class="pill" data-ctype="coupon">ลดราคา / %</button>
+          <button type="button" class="pill" data-ctype="shipping">ส่งฟรี</button>
+          <button type="button" class="pill" data-ctype="bundle">ดีลสายเหมา</button>
+        </div>
+      </div>
+      <div class="coupon-grid" id="coupons-host"></div>
+    </section>
+
+    <!-- Interactive Lucky Wheel -->
+    <section id="lucky-wheel" class="wheel-section">
+      <div>
+        <div class="wheel-stage">
+          <div class="wheel-pointer"></div>
+          <div id="wheel-spinner" class="wheel-canvas-wrap">
+            <canvas id="lucky-wheel-canvas" width="560" height="560" style="width:100%;height:100%;display:block;"></canvas>
+          </div>
+          <button type="button" id="wheel-spin-cap" class="wheel-center-cap">หมุน</button>
+        </div>
+      </div>
+      <div>
+        <span class="badge badge-warn" style="margin-bottom:8px;">🎡 MINI GAME • เล่นฟรีไม่จำกัด</span>
+        <h2 style="margin:0 0 8px;font-size:1.5rem;">วงล้อลุ้นคูปองนำโชค ShopAP</h2>
+        <p style="margin:0 0 16px;color:var(--muted);">หมุนวงล้อเพื่อสุ่มรับโค้ดส่วนลดหรือสิทธิ์ส่งฟรีที่ใช้งานได้จริงกับเสื้อทุกแบบในร้าน ลองเสี่ยงดวงแล้วนำไปลดราคาในตะกร้าได้เลย!</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button type="button" id="wheel-spin-btn" class="btn btn-accent">🎲 หมุนวงล้อรับโค้ดเลย</button>
+          <span id="wheel-hint" style="font-size:0.84rem;color:var(--muted);">การันตีได้โค้ดส่วนลดจริงทุกรอบ</span>
+        </div>
+        <div id="wheel-result" class="wheel-result-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- Flash Deals Products -->
+    <section id="flash-deals">
+      <div class="section-head">
+        <div>
+          <h2>⚡ Flash Sale — เสื้อลดราคาพิเศษ</h2>
+          <p>คัดเฉพาะรุ่นที่มีส่วนลดแรงสุด คลิกดูรายละเอียดหรือเพิ่มลงตะกร้าได้ทันที</p>
+        </div>
+        <a href="/index.html?sale=1" class="btn btn-outline btn-sm">ดูเสื้อลดราคาทั้งหมด →</a>
+      </div>
+      <div class="product-grid" id="flash-grid"></div>
+    </section>
+
+    <!-- Category Spotlights -->
+    <section>
+      <div class="section-head">
+        <div>
+          <h2>🏷️ ช้อปตามหมวดหมู่ยอดฮิต</h2>
+          <p>เลือกสไตล์เสื้อที่ใช่ในราคาเริ่มต้นสุดคุ้ม</p>
+        </div>
+      </div>
+      <div class="cat-spotlight-grid" id="cat-spotlights"></div>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/promotions.js"></script>
+</body>
+</html>

@@ -121,7 +121,43 @@ function createApp(store) {
     res.json({ ok: true });
   });
 
-  // --- Public Storefront ---
+  // --- Public Storefront & Promotions ---
+  app.get('/api/promotions', (_req, res) => {
+    const settings = store.getSettings();
+    const products = store.getProducts();
+    const flashSaleProducts = products
+      .filter((p) => p.originalPrice && p.originalPrice > p.price)
+      .map((p) => ({
+        ...p,
+        discountPercent: Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100),
+        savings: p.originalPrice - p.price,
+      }))
+      .sort((a, b) => b.discountPercent - a.discountPercent || b.savings - a.savings)
+      .slice(0, 24);
+
+    // End of current 24h cycle in ICT (+07:00), guaranteed >= 2h remaining
+    const nowMs = Date.now();
+    const bkkOffsetMs = 7 * 60 * 60 * 1000;
+    const bkkDayMs = 24 * 60 * 60 * 1000;
+    let endMs = Math.ceil((nowMs + bkkOffsetMs) / bkkDayMs) * bkkDayMs - bkkOffsetMs;
+    if (endMs - nowMs < 2 * 60 * 60 * 1000) {
+      endMs += bkkDayMs;
+    }
+
+    res.json({
+      settings: {
+        storeName: settings.storeName,
+        shippingFee: settings.shippingFee,
+        freeShippingThreshold: settings.freeShippingThreshold,
+        globalDiscountPercent: settings.globalDiscountPercent,
+      },
+      promotions: store.getPromotions(),
+      coupons: store.getCoupons(),
+      flashSaleProducts,
+      flashSaleEndsAt: new Date(endMs).toISOString(),
+    });
+  });
+
   app.get('/api/products', (req, res) => {
     const { category, q } = req.query;
     const products = store.getProducts({ category, q });
@@ -140,6 +176,7 @@ function createApp(store) {
   // Preview cart totals for guest users using current server prices
   app.post('/api/cart/preview', (req, res) => {
     const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    const couponCode = req.body?.couponCode || null;
     const normalized = rawItems
       .filter((i) => i && i.productId)
       .map((i) => ({
@@ -149,17 +186,33 @@ function createApp(store) {
         color: i.color || 'Default',
         qty: Math.max(1, Math.floor(Number(i.qty) || 1)),
       }));
-    res.json(store.computeCartSummary(normalized));
+    res.json(store.computeCartSummary(normalized, couponCode));
   });
 
   // --- Authenticated Cart ---
   app.get('/api/cart', requireAuth, (req, res) => {
     const raw = store.getRawCart(req.user.id);
-    res.json(store.computeCartSummary(raw));
+    const couponCode = req.query.coupon !== undefined ? req.query.coupon : store.getCartCoupon(req.user.id);
+    res.json(store.computeCartSummary(raw, couponCode));
+  });
+
+  app.post('/api/cart/coupon', requireAuth, (req, res) => {
+    const raw = store.getRawCart(req.user.id);
+    const code = String(req.body?.couponCode || '').trim();
+    if (!code) {
+      store.setCartCoupon(req.user.id, null);
+      return res.json(store.computeCartSummary(raw, null));
+    }
+    const summary = store.computeCartSummary(raw, code);
+    if (summary.couponError) {
+      return res.status(400).json({ error: summary.couponError, summary });
+    }
+    store.setCartCoupon(req.user.id, summary.couponCode);
+    res.json(summary);
   });
 
   app.post('/api/cart', requireAuth, (req, res) => {
-    const { productId, size, color, qty = 1 } = req.body || {};
+    const { productId, size, color, qty = 1, couponCode } = req.body || {};
     const product = store.getProductById(productId);
     if (!product) {
       return res.status(404).json({ error: 'ไม่พบสินค้าในระบบ' });
@@ -186,7 +239,8 @@ function createApp(store) {
       });
     }
     store.setRawCart(req.user.id, raw);
-    res.json(store.computeCartSummary(raw));
+    const activeCoupon = couponCode !== undefined ? couponCode : store.getCartCoupon(req.user.id);
+    res.json(store.computeCartSummary(raw, activeCoupon));
   });
 
   app.put('/api/cart/:itemKey', requireAuth, (req, res) => {
@@ -205,25 +259,29 @@ function createApp(store) {
       raw[idx].qty = Math.min(maxStock, nextQty);
     }
     store.setRawCart(req.user.id, raw);
-    res.json(store.computeCartSummary(raw));
+    const activeCoupon = req.body?.couponCode !== undefined ? req.body.couponCode : store.getCartCoupon(req.user.id);
+    res.json(store.computeCartSummary(raw, activeCoupon));
   });
 
   app.delete('/api/cart/:itemKey', requireAuth, (req, res) => {
     const itemKey = decodeURIComponent(req.params.itemKey);
     const raw = store.getRawCart(req.user.id).filter((i) => i.itemKey !== itemKey);
     store.setRawCart(req.user.id, raw);
-    res.json(store.computeCartSummary(raw));
+    const activeCoupon = req.query.coupon !== undefined ? req.query.coupon : store.getCartCoupon(req.user.id);
+    res.json(store.computeCartSummary(raw, activeCoupon));
   });
 
   app.delete('/api/cart', requireAuth, (req, res) => {
     store.setRawCart(req.user.id, []);
+    store.setCartCoupon(req.user.id, null);
     res.json(store.computeCartSummary([]));
   });
 
   // --- Checkout & Orders ---
   app.post('/api/checkout/promptpay-preview', requireAuth, async (req, res) => {
     try {
-      const summary = store.computeCartSummary(store.getRawCart(req.user.id));
+      const activeCoupon = req.body?.couponCode !== undefined ? req.body.couponCode : store.getCartCoupon(req.user.id);
+      const summary = store.computeCartSummary(store.getRawCart(req.user.id), activeCoupon);
       const settings = store.getSettings();
       const amount = Number(req.body?.amount) > 0 ? Number(req.body.amount) : summary.total;
       const qr = await generatePromptPayQrDataUrl(settings.promptpayId, amount);
@@ -248,6 +306,7 @@ function createApp(store) {
       transferRef = '',
       slipImage = null,
       bankAccountId = null,
+      couponCode = undefined,
       confirmSimulatedPayment = false,
     } = req.body || {};
 
@@ -265,9 +324,13 @@ function createApp(store) {
     }
 
     const rawCart = store.getRawCart(req.user.id);
-    const summary = store.computeCartSummary(rawCart);
+    const chosenCoupon = couponCode !== undefined ? couponCode : store.getCartCoupon(req.user.id);
+    const summary = store.computeCartSummary(rawCart, chosenCoupon);
     if (summary.items.length === 0) {
       return res.status(400).json({ error: 'ตะกร้าสินค้าว่างเปล่า' });
+    }
+    if (couponCode && summary.couponError) {
+      return res.status(400).json({ error: summary.couponError });
     }
 
     for (const item of summary.items) {
@@ -310,6 +373,9 @@ function createApp(store) {
       subtotal: summary.subtotal,
       discountPercent: summary.discountPercent,
       discountAmount: summary.discountAmount,
+      couponCode: summary.couponCode || null,
+      couponDiscountAmount: summary.couponDiscountAmount || 0,
+      couponFreeShipping: Boolean(summary.couponFreeShipping),
       shippingFee: summary.shippingFee,
       total: summary.total,
       paymentMethod,
@@ -323,6 +389,7 @@ function createApp(store) {
     });
 
     store.setRawCart(req.user.id, []);
+    store.setCartCoupon(req.user.id, null);
 
     let qr = null;
     if (paymentMethod === 'promptpay') {
@@ -450,6 +517,30 @@ function createApp(store) {
   app.put('/api/admin/settings', requireAdmin, (req, res) => {
     const settings = store.updateSettings(req.body || {});
     res.json({ settings });
+  });
+
+  app.post('/api/admin/coupons', requireAdmin, (req, res) => {
+    const coupon = store.upsertCoupon(req.body || {});
+    if (!coupon) {
+      return res.status(400).json({ error: 'กรุณาระบุรหัสคูปอง (อย่างน้อย 3 ตัวอักษรภาษาอังกฤษ/ตัวเลข)' });
+    }
+    res.status(201).json({ coupon, coupons: store.getCoupons({ includeInactive: true }) });
+  });
+
+  app.patch('/api/admin/coupons/:code', requireAdmin, (req, res) => {
+    const coupon = store.updateCoupon(req.params.code, req.body || {});
+    if (!coupon) {
+      return res.status(404).json({ error: 'ไม่พบคูปองนี้' });
+    }
+    res.json({ coupon, coupons: store.getCoupons({ includeInactive: true }) });
+  });
+
+  app.delete('/api/admin/coupons/:code', requireAdmin, (req, res) => {
+    const ok = store.deleteCoupon(req.params.code);
+    if (!ok) {
+      return res.status(404).json({ error: 'ไม่พบคูปองนี้' });
+    }
+    res.json({ ok: true, coupons: store.getCoupons({ includeInactive: true }) });
   });
 
   app.get('/api/admin/orders', requireAdmin, (_req, res) => {

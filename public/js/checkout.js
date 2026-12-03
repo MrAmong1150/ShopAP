@@ -4,9 +4,13 @@
     escapeHtml,
     showToast,
     apiFetch,
+    getActiveCoupon,
+    clearActiveCoupon,
     getCurrentUser,
     getCartSummary,
+    applyCartCoupon,
     renderNavbar,
+    mountCartDrawer,
   } = window.ShopAP;
 
   let currentUser = null;
@@ -15,6 +19,7 @@
   let paymentMethod = 'promptpay';
   let selectedBankId = null;
   let slipImageDataUrl = null;
+  let cartDrawer = null;
 
   async function init() {
     currentUser = await getCurrentUser();
@@ -23,6 +28,17 @@
       return;
     }
     renderNavbar(currentUser, 'checkout');
+    cartDrawer = mountCartDrawer(() => currentUser, async (next) => {
+      cartSummary = next;
+      if (!cartSummary.items || cartSummary.items.length === 0) {
+        document.getElementById('checkout-grid').style.display = 'none';
+        document.getElementById('checkout-empty').style.display = 'block';
+        return;
+      }
+      renderSummary();
+      await loadPromptPayQr();
+    });
+
     document.getElementById('ship-name').value = currentUser.name || '';
 
     const [catalogData, cart] = await Promise.all([
@@ -31,6 +47,7 @@
     ]);
     storeSettings = catalogData.settings || {};
     cartSummary = cart;
+    cartDrawer.renderDrawerSummary(cart);
 
     if (!cartSummary.items || cartSummary.items.length === 0) {
       document.getElementById('checkout-empty').style.display = 'block';
@@ -48,10 +65,13 @@
     document.getElementById('summary-items').innerHTML = cartSummary.items
       .map(
         (item) => `
-        <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.9rem;border-bottom:1px solid var(--border);padding-bottom:8px;">
-          <div>
-            <strong>${escapeHtml(item.name)}</strong>
-            <div style="font-size:0.8rem;color:var(--muted);">ไซส์ ${escapeHtml(item.size)} • สี ${escapeHtml(item.color)} × ${item.qty}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:0.9rem;border-bottom:1px solid var(--border);padding-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="${escapeHtml(item.image)}" alt="" style="width:42px;height:42px;object-fit:cover;border-radius:8px;background:var(--surface-alt);" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml((item.sku || '').slice(-3))}.svg';" />
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <div style="font-size:0.8rem;color:var(--muted);">ไซส์ ${escapeHtml(item.size)} • สี ${escapeHtml(item.color)} × ${item.qty}</div>
+            </div>
           </div>
           <strong>${formatTHB(item.lineTotal)}</strong>
         </div>
@@ -69,6 +89,35 @@
       discRow.style.display = 'flex';
       document.getElementById('sum-discount-label').textContent = `ส่วนลดทั้งร้าน (${cartSummary.discountPercent}%)`;
       document.getElementById('sum-discount-val').textContent = `-${formatTHB(cartSummary.discountAmount)}`;
+    } else {
+      discRow.style.display = 'none';
+    }
+
+    const couponInput = document.getElementById('checkout-coupon-input');
+    const couponRemove = document.getElementById('checkout-coupon-remove');
+    const couponMsg = document.getElementById('checkout-coupon-msg');
+    const couponRow = document.getElementById('sum-coupon-row');
+    const stored = getActiveCoupon();
+
+    if (cartSummary.couponCode) {
+      couponInput.value = cartSummary.couponCode;
+      couponRemove.style.display = 'inline-flex';
+      couponRow.style.display = 'flex';
+      document.getElementById('sum-coupon-label').textContent = `โค้ด ${cartSummary.couponCode}`;
+      document.getElementById('sum-coupon-val').textContent = cartSummary.couponFreeShipping
+        ? 'ส่งฟรี'
+        : `-${formatTHB(cartSummary.couponDiscountAmount)}`;
+      couponMsg.innerHTML = `<span style="color:var(--success);font-weight:700;">✓ ใช้โค้ด ${escapeHtml(cartSummary.couponCode)} (${escapeHtml(cartSummary.couponTitle || '')})</span>`;
+    } else {
+      couponRow.style.display = 'none';
+      if (stored) {
+        couponInput.value = stored;
+        couponRemove.style.display = 'inline-flex';
+        couponMsg.innerHTML = `<span style="color:var(--accent-strong);font-weight:600;">${escapeHtml(cartSummary.couponError || `เก็บโค้ด ${stored} ไว้แล้ว`)}</span>`;
+      } else {
+        couponRemove.style.display = 'none';
+        couponMsg.innerHTML = `ยังไม่มีโค้ด? <a href="/promotions.html" style="color:var(--accent-strong);font-weight:700;text-decoration:underline;">เก็บโค้ดที่หน้าโปรโมชัน</a>`;
+      }
     }
   }
 
@@ -121,6 +170,32 @@
   }
 
   function bindEvents() {
+    document.getElementById('checkout-coupon-apply').addEventListener('click', async () => {
+      const code = document.getElementById('checkout-coupon-input').value.trim().toUpperCase();
+      if (!code) {
+        showToast('กรุณากรอกโค้ดส่วนลด', true);
+        return;
+      }
+      try {
+        cartSummary = await applyCartCoupon(currentUser, code);
+        renderSummary();
+        cartDrawer.renderDrawerSummary(cartSummary);
+        await loadPromptPayQr();
+        showToast(`ใช้โค้ด ${code} สำเร็จ`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    document.getElementById('checkout-coupon-remove').addEventListener('click', async () => {
+      cartSummary = await applyCartCoupon(currentUser, '');
+      document.getElementById('checkout-coupon-input').value = '';
+      renderSummary();
+      cartDrawer.renderDrawerSummary(cartSummary);
+      await loadPromptPayQr();
+      showToast('ยกเลิกโค้ดส่วนลดแล้ว');
+    });
+
     document.querySelectorAll('.payment-option').forEach((opt) => {
       opt.addEventListener('click', () => {
         document.querySelectorAll('.payment-option').forEach((o) => o.classList.remove('active'));
@@ -185,14 +260,19 @@
           bankAccountId: selectedBankId,
           transferRef,
           slipImage: slipImageDataUrl,
+          couponCode: cartSummary.couponCode || null,
           confirmSimulatedPayment,
         }),
       });
 
+      clearActiveCoupon();
       document.getElementById('checkout-grid').style.display = 'none';
       const successBox = document.getElementById('order-success');
       successBox.style.display = 'block';
-      document.getElementById('receipt-order-no').textContent = `เลขที่คำสั่งซื้อ: ${res.order.orderNo} • ยอดสุทธิ ${formatTHB(res.order.total)}`;
+      const couponText = res.order.couponCode
+        ? ` • ใช้โค้ด ${res.order.couponCode}`
+        : '';
+      document.getElementById('receipt-order-no').textContent = `เลขที่คำสั่งซื้อ: ${res.order.orderNo} • ยอดสุทธิ ${formatTHB(res.order.total)}${couponText}`;
       document.getElementById('receipt-status-text').textContent =
         res.order.paymentStatus === 'paid'
           ? 'สถานะ: ชำระเงินสำเร็จ (จำลอง) — ร้านค้ากำลังเตรียมจัดส่งสินค้า'

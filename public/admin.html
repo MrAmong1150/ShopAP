@@ -46,8 +46,9 @@
       </section>
 
       <div class="tabs">
-        <button type="button" class="tab-btn active" data-admin-tab="pricing">ปรับแต่งราคา & สินค้า</button>
-        <button type="button" class="tab-btn" data-admin-tab="settings">ตั้งค่าส่วนลด ค่าส่ง & บัญชีรับเงิน</button>
+        <button type="button" class="tab-btn active" data-admin-tab="pricing">ปรับแต่งราคา &amp; สินค้า</button>
+        <button type="button" class="tab-btn" data-admin-tab="coupons">โปรโมชัน &amp; คูปองส่วนลด</button>
+        <button type="button" class="tab-btn" data-admin-tab="settings">ตั้งค่าส่วนลด ค่าส่ง &amp; บัญชีรับเงิน</button>
         <button type="button" class="tab-btn" data-admin-tab="orders">คำสั่งซื้อและการชำระเงิน</button>
       </div>
 
@@ -110,6 +111,64 @@
               </tr>
             </thead>
             <tbody id="admin-products-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tab 1b: Coupons & Promotions -->
+      <section id="tab-coupons" style="display:none;">
+        <div class="card" style="padding:20px;margin-bottom:18px;">
+          <h3 style="margin:0 0 12px;font-size:1.05rem;">สร้าง / แก้ไขคูปองโปรโมชัน (แสดงผลในหน้าโปรโมชันทันที)</h3>
+          <form id="coupon-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;">
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">รหัสคูปอง (Code)</label>
+              <input id="cp-code" class="input" placeholder="SUMMER120" required style="text-transform:uppercase;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">หัวข้อโปรโมชัน</label>
+              <input id="cp-title" class="input" placeholder="ลดทันที ฿120" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">ประเภทส่วนลด</label>
+              <select id="cp-type" class="select">
+                <option value="fixed">ลดเป็นบาท (฿)</option>
+                <option value="percent">ลดเป็นเปอร์เซ็นต์ (%)</option>
+                <option value="free_shipping">ส่งฟรี (Free Shipping)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">มูลค่าส่วนลด (฿ หรือ %)</label>
+              <input id="cp-value" type="number" min="1" class="input" value="100" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">ยอดขั้นต่ำ (฿)</label>
+              <input id="cp-min" type="number" min="0" class="input" value="500" required />
+            </div>
+            <div>
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">ลดสูงสุด (กรณี %, ถ้ามี)</label>
+              <input id="cp-max" type="number" min="0" class="input" placeholder="ไม่จำกัด" />
+            </div>
+            <div style="grid-column:span 2;">
+              <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:4px;">รายละเอียดเงื่อนไข</label>
+              <input id="cp-desc" class="input" placeholder="เช่น ใช้ได้กับเสื้อทุกหมวดเมื่อช้อปครบ ฿500" />
+            </div>
+            <button type="submit" class="btn btn-primary">+ บันทึกคูปอง</button>
+          </form>
+        </div>
+
+        <div class="card table-wrap" style="padding:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>โค้ด</th>
+                <th>โปรโมชัน</th>
+                <th>ประเภท / มูลค่า</th>
+                <th>ขั้นต่ำ</th>
+                <th>สถานะ</th>
+                <th>จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-coupons-tbody"></tbody>
           </table>
         </div>
       </section>

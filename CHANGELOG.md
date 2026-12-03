@@ -2,6 +2,24 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-12-03] - Promotions Center, Interactive Coupon System & Major UI Upgrade
+### Added
+- **Dedicated Promotions Page (`public/promotions.html`, `public/js/promotions.js`)**:
+  - Added **Flash Sale Countdown Timer** with live-updating discounted shirt showcase.
+  - Added **Ticket-Style Coupon Vault** (`SHOPAP100`, `NEWLOOK15`, `FREESHIP`, `VIP250`, `LUCKY80`) with category filtering, one-click copy, and direct cart application.
+  - Added **Interactive Lucky Coupon Wheel** (`<canvas>` spinner) allowing visitors to spin for real usable promo codes.
+  - Added **Live Cart Tier Progress Tracker** and **Category Spotlight Cards** with direct deep-links into filtered storefront views.
+- **Full-Stack Coupon & Promotions Backend (`src/store.js`, `src/app.js`)**:
+  - Added `GET /api/promotions`, `POST /api/cart/coupon`, `POST /api/admin/coupons`, `PATCH /api/admin/coupons/:code`, and `DELETE /api/admin/coupons/:code`.
+  - Extended `computeCartSummary`, cart preview, and order creation to validate and persist fixed, percentage (with optional cap), and free-shipping coupons (with non-destructive migration for existing local/Vercel Blob data).
+- **Storefront & Design System Upgrade (`public/css/styles.css`, `public/js/common.js`, `public/index.html`, `public/js/shop.js`, `public/checkout.html`, `public/js/checkout.js`, `public/js/orders.js`, `public/admin.html`, `public/js/admin.js`, `public/js/auth-page.js`)**:
+  - Upgraded design system with Google Fonts (`Plus Jakarta Sans` + `Noto Sans Thai`), glassmorphic sticky navbar with `HOT` promotion badge, editorial hero with interactive showcase cards, skeleton shimmer loading, floating back-to-top button, and responsive polish.
+  - Added **Product Quick-View Modal** with visual color swatches, size chips, and quantity stepper.
+  - Added **Wishlist ❤️** bookmarking & filtering, on-sale filtering (`?sale=1`), and URL category filtering (`?cat=...`).
+  - Added **Free-Shipping Progress Bar** and interactive **Coupon Input** to the shared Cart Drawer, Checkout Summary (recalculating PromptPay QR totals), Order History badges, and a new **Promotions & Coupons** tab in the Admin Dashboard.
+- **Tests & Docs (`tests/api.test.js`, `README.md`, `CHANGELOG.md`)**:
+  - Extended automated test suite to verify `/api/promotions`, coupon validation & min-spend checks, coupon order totals, Admin coupon CRUD, and HTTP 200 delivery of `/promotions.html` and `/js/promotions.js`.
+
 ## [2026-11-28] - Real High-Resolution Apparel Photos & Admin Image Upload
 ### Added
 - **100 Real Apparel Photos (`src/catalog100.js`, `src/store.js`)**:

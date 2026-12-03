@@ -7,41 +7,76 @@
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div id="promo-bar" class="promo-bar">กำลังโหลดโปรโมชันร้าน...</div>
+  <a href="/promotions.html" id="promo-bar" class="promo-bar">
+    <span>กำลังโหลดโปรโมชันร้าน...</span>
+    <span class="promo-bar-cta">ดูโปรโมชัน 🔥</span>
+  </a>
   <div id="navbar-host"></div>
 
   <main class="container">
     <section class="hero">
       <div>
+        <div class="hero-eyebrow">✨ NEW SEASON • 100 DESIGNS IN STOCK</div>
         <h1>ShopAP Apparel — เสื้อผ้าคุณภาพ ใส่ได้ทุกวัน</h1>
-        <p>คัดสรรเสื้อยืด โอเวอร์ไซส์ โปโล เชิ้ตลินิน และฮู้ดดี้ทรงสวย พร้อมระบบตะกร้าและชำระเงินผ่าน PromptPay QR และโอนธนาคาร</p>
+        <p>คัดสรรเสื้อยืด โอเวอร์ไซส์ โปโล เชิ้ตลินิน และฮู้ดดี้ทรงสวย พร้อมดีลโปรโมชัน คูปองส่วนลด ตะกร้าอัจฉริยะ และชำระเงินผ่าน PromptPay QR หรือโอนธนาคาร</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <a href="#catalog" class="btn btn-accent">เลือกซื้อสินค้าเลย</a>
-          <a href="/login.html" class="btn btn-outline" id="hero-auth-btn">เข้าสู่ระบบ / สมัครสมาชิก</a>
+          <a href="/promotions.html" class="btn btn-glass">🔥 โปรโมชัน & เก็บโค้ดส่วนลด</a>
+          <a href="/login.html" class="btn btn-outline" id="hero-auth-btn" style="background:rgba(255,255,255,0.95);">เข้าสู่ระบบ / สมัครสมาชิก</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat-pill">👕 เสื้อผ้า 100 แบบไม่ซ้ำ</div>
+          <div class="hero-stat-pill" id="hero-shipping-info">✓ ส่งฟรีเมื่อครบกำหนด</div>
+          <div class="hero-stat-pill">🎟️ ใช้โค้ดลดเพิ่มได้ทันที</div>
         </div>
       </div>
-      <div class="hero-highlights">
-        <div>✓ คัดผ้าคุณภาพ ใส่สบาย ไม่ย้วย</div>
-        <div id="hero-shipping-info">✓ ส่งฟรีเมื่อครบกำหนด</div>
-        <div>✓ รองรับ PromptPay QR & โอนผ่านธนาคาร</div>
-        <div>✓ ผู้ดูแลระบบปรับราคาและโปรโมชันได้ทันที</div>
-      </div>
+      <div id="hero-showcase" class="hero-showcase"></div>
+    </section>
+
+    <section class="promo-quick-strip" id="promo-quick-strip">
+      <a href="/promotions.html" class="promo-mini-banner">
+        <div>
+          <div style="font-size:0.75rem;font-weight:800;color:var(--danger);">FLASH DEAL</div>
+          <strong style="font-size:0.96rem;">สินค้าราคาโปรฯ ลดสูงสุด 18%</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">ดูดีลเวลาจำกัด + วงล้อลุ้นคูปอง</div>
+        </div>
+        <span class="btn btn-sm btn-accent">ดูเลย →</span>
+      </a>
+      <a href="/promotions.html#coupons" class="promo-mini-banner">
+        <div>
+          <div style="font-size:0.75rem;font-weight:800;color:var(--violet);">COUPON VAULT</div>
+          <strong style="font-size:0.96rem;" id="mini-coupon-count">โค้ดส่วนลดพร้อมใช้เพียบ</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">ลดสูงสุด ฿250 / ลด 15% / ส่งฟรี</div>
+        </div>
+        <span class="btn btn-sm btn-outline">เก็บโค้ด</span>
+      </a>
+      <button type="button" id="quick-sale-jump" class="promo-mini-banner" style="text-align:left;cursor:pointer;">
+        <div>
+          <div style="font-size:0.75rem;font-weight:800;color:var(--success);">INSTANT FILTER</div>
+          <strong style="font-size:0.96rem;">กรองเฉพาะเสื้อลดราคา</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">แสดงเฉพาะรุ่นที่มีป้ายลดราคา</div>
+        </div>
+        <span class="btn btn-sm btn-primary">กรองทันที</span>
+      </button>
     </section>
 
     <section id="catalog">
       <div class="toolbar">
         <div class="category-pills" id="category-pills">
-          <button class="pill active" data-cat="ALL">ทั้งหมด</button>
-          <button class="pill" data-cat="T-Shirt">T-Shirt</button>
-          <button class="pill" data-cat="Oversize">Oversize</button>
-          <button class="pill" data-cat="Polo">Polo</button>
-          <button class="pill" data-cat="Shirt">Shirt</button>
-          <button class="pill" data-cat="Hoodie">Hoodie</button>
+          <button type="button" class="pill active" data-cat="ALL">ทั้งหมด</button>
+          <button type="button" class="pill" data-cat="T-Shirt">T-Shirt</button>
+          <button type="button" class="pill" data-cat="Oversize">Oversize</button>
+          <button type="button" class="pill" data-cat="Polo">Polo</button>
+          <button type="button" class="pill" data-cat="Shirt">Shirt</button>
+          <button type="button" class="pill" data-cat="Hoodie">Hoodie</button>
+          <button type="button" class="pill pill-accent" id="filter-sale-btn">🔥 เฉพาะลดราคา</button>
+          <button type="button" class="pill" id="filter-wish-btn">❤️ โปรด (<span id="wish-count">0</span>)</button>
         </div>
         <div class="search-controls">
           <input type="search" id="search-input" class="input" style="width:220px;" placeholder="ค้นหาชื่อเสื้อ / SKU..." />
-          <select id="sort-select" class="select" style="width:180px;">
+          <select id="sort-select" class="select" style="width:185px;">
             <option value="featured">เรียงตามแนะนำ</option>
+            <option value="discount-desc">ลดราคาสูงสุด %</option>
             <option value="price-asc">ราคา: ต่ำ → สูง</option>
             <option value="price-desc">ราคา: สูง → ต่ำ</option>
           </select>
@@ -52,28 +87,6 @@
       <div id="product-grid" class="product-grid"></div>
     </section>
   </main>
-
-  <!-- Cart Drawer -->
-  <div id="cart-drawer-backdrop" class="drawer-backdrop">
-    <aside class="drawer">
-      <div class="drawer-header" style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 style="margin:0;">ตะกร้าสินค้า (<span id="drawer-count">0</span>)</h3>
-        <button type="button" id="close-cart-btn" class="btn btn-outline btn-sm">ปิด</button>
-      </div>
-      <div id="cart-items-host" class="drawer-body"></div>
-      <div class="drawer-footer">
-        <div class="summary-row"><span>ราคาสินค้า</span><strong id="cart-subtotal">฿0</strong></div>
-        <div class="summary-row" id="cart-discount-row" style="display:none;color:var(--success);">
-          <span id="cart-discount-label">ส่วนลดร้าน</span><strong id="cart-discount-val">-฿0</strong>
-        </div>
-        <div class="summary-row"><span>ค่าจัดส่ง</span><strong id="cart-shipping">฿0</strong></div>
-        <div class="summary-row summary-total"><span>ยอดสุทธิ</span><span id="cart-total">฿0</span></div>
-        <button type="button" id="go-checkout-btn" class="btn btn-primary" style="width:100%;margin-top:12px;">
-          ดำเนินการชำระเงิน
-        </button>
-      </div>
-    </aside>
-  </div>
 
   <script src="/js/common.js"></script>
   <script src="/js/shop.js"></script>

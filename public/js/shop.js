@@ -1,24 +1,37 @@
 (async function () {
   const {
+    getColorHex,
     formatTHB,
     escapeHtml,
     showToast,
     apiFetch,
+    getWishlist,
+    isWishlisted,
+    toggleWishlist,
     getCurrentUser,
     getCartSummary,
     addToCart,
-    updateCartQty,
-    removeFromCart,
     renderNavbar,
+    mountCartDrawer,
+    openQuickView,
   } = window.ShopAP;
 
   let currentUser = null;
   let allProducts = [];
   let storeSettings = {};
   let activeCategory = 'ALL';
-  let selectedOptions = {}; // productId -> { size, color }
+  let onlyOnSale = false;
+  let onlyWishlist = false;
+  let selectedOptions = {};
+  let cartDrawer = null;
 
   async function init() {
+    const params = new URLSearchParams(window.location.search);
+    const paramCat = params.get('cat');
+    if (paramCat) activeCategory = paramCat;
+    if (params.get('sale') === '1') onlyOnSale = true;
+    if (params.get('wishlist') === '1') onlyWishlist = true;
+
     currentUser = await getCurrentUser();
     renderNavbar(currentUser, 'shop');
     if (currentUser) {
@@ -26,38 +39,54 @@
       if (heroBtn) heroBtn.style.display = 'none';
     }
 
+    cartDrawer = mountCartDrawer(() => currentUser);
+    syncFilterButtons();
     bindStaticEvents();
     await loadCatalog();
     await refreshCart();
   }
 
+  function syncFilterButtons() {
+    document.querySelectorAll('#category-pills .pill[data-cat]').forEach((p) => {
+      p.classList.toggle('active', p.dataset.cat === activeCategory);
+    });
+    document.getElementById('filter-sale-btn')?.classList.toggle('active', onlyOnSale);
+    document.getElementById('filter-wish-btn')?.classList.toggle('active', onlyWishlist);
+    const wc = document.getElementById('wish-count');
+    if (wc) wc.textContent = getWishlist().length;
+  }
+
   function bindStaticEvents() {
     document.getElementById('category-pills').addEventListener('click', (e) => {
-      const btn = e.target.closest('.pill');
+      const btn = e.target.closest('.pill[data-cat]');
       if (!btn) return;
-      document.querySelectorAll('.pill').forEach((p) => p.classList.remove('active'));
-      btn.classList.add('active');
       activeCategory = btn.dataset.cat;
+      syncFilterButtons();
       renderProducts();
+    });
+
+    document.getElementById('filter-sale-btn').addEventListener('click', () => {
+      onlyOnSale = !onlyOnSale;
+      syncFilterButtons();
+      renderProducts();
+    });
+
+    document.getElementById('filter-wish-btn').addEventListener('click', () => {
+      onlyWishlist = !onlyWishlist;
+      syncFilterButtons();
+      renderProducts();
+    });
+
+    document.getElementById('quick-sale-jump')?.addEventListener('click', () => {
+      onlyOnSale = true;
+      activeCategory = 'ALL';
+      syncFilterButtons();
+      renderProducts();
+      document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
     });
 
     document.getElementById('search-input').addEventListener('input', renderProducts);
     document.getElementById('sort-select').addEventListener('change', renderProducts);
-
-    document.getElementById('open-cart-btn')?.addEventListener('click', openCartDrawer);
-    document.getElementById('close-cart-btn').addEventListener('click', closeCartDrawer);
-    document.getElementById('cart-drawer-backdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'cart-drawer-backdrop') closeCartDrawer();
-    });
-
-    document.getElementById('go-checkout-btn').addEventListener('click', () => {
-      if (!currentUser) {
-        showToast('กรุณาเข้าสู่ระบบก่อนชำระเงิน');
-        window.location.href = '/login.html?next=/checkout.html';
-        return;
-      }
-      window.location.href = '/checkout.html';
-    });
   }
 
   async function loadCatalog() {
@@ -69,33 +98,92 @@
     const freeThreshold = Number(storeSettings.freeShippingThreshold || 0);
     const shippingFee = Number(storeSettings.shippingFee || 0);
     const discountPct = Number(storeSettings.globalDiscountPercent || 0);
+    const activeCoupons = (storeSettings.coupons || []).filter((c) => c.active !== false);
 
     const promoParts = [];
     if (discountPct > 0) promoParts.push(`ลดเพิ่มทั้งร้าน ${discountPct}%`);
+    if (activeCoupons.length > 0) {
+      promoParts.push(`ใช้โค้ด ${activeCoupons[0].code} (${activeCoupons[0].title})`);
+    }
     promoParts.push(
       freeThreshold > 0
-        ? `ส่งฟรีเมื่อช้อปครบ ${formatTHB(freeThreshold)} (ปกติค่าส่ง ${formatTHB(shippingFee)})`
+        ? `ส่งฟรีเมื่อช้อปครบ ${formatTHB(freeThreshold)}`
         : `ค่าจัดส่งเหมาจ่าย ${formatTHB(shippingFee)}`
     );
-    promoBar.textContent = promoParts.join(' • ');
+    promoBar.innerHTML = `<span>${escapeHtml(promoParts.join(' • '))}</span><span class="promo-bar-cta">ดูโปรโมชัน 🔥</span>`;
+
+    const miniCouponEl = document.getElementById('mini-coupon-count');
+    if (miniCouponEl && activeCoupons.length > 0) {
+      miniCouponEl.textContent = `มี ${activeCoupons.length} โค้ดส่วนลดพร้อมใช้ทันที`;
+    }
 
     const heroShip = document.getElementById('hero-shipping-info');
     if (heroShip) {
       heroShip.textContent =
         freeThreshold > 0
-          ? `✓ ส่งฟรีเมื่อสั่งซื้อครบ ${formatTHB(freeThreshold)}`
+          ? `✓ ส่งฟรีเมื่อครบ ${formatTHB(freeThreshold)}`
           : `✓ ค่าจัดส่งราคาเดียว ${formatTHB(shippingFee)}`;
     }
 
+    renderHeroShowcase();
     renderProducts();
+  }
+
+  function renderHeroShowcase() {
+    const host = document.getElementById('hero-showcase');
+    if (!host || allProducts.length === 0) return;
+    const featured = allProducts.filter((p) => p.featured).slice(0, 3);
+    const picks = featured.length === 3 ? featured : allProducts.slice(0, 3);
+    host.innerHTML = picks
+      .map(
+        (p) => `
+        <div class="hero-mini-card" data-hero-qv="${escapeHtml(p.id)}">
+          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml(p.sku.slice(-3))}.svg';" />
+          <div class="hero-mini-meta">
+            <strong>${escapeHtml(p.category)}</strong>
+            <span>${formatTHB(p.price)}</span>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+
+    host.querySelectorAll('[data-hero-qv]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const prod = allProducts.find((x) => x.id === card.dataset.heroQv);
+        if (prod) triggerQuickView(prod);
+      });
+    });
+  }
+
+  function triggerQuickView(prod) {
+    openQuickView(prod, {
+      onAddCart: async (payload) => {
+        try {
+          const summary = await addToCart(currentUser, payload);
+          cartDrawer.renderDrawerSummary(summary);
+          showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
+          cartDrawer.openDrawer();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      },
+      onWishlistChange: () => {
+        syncFilterButtons();
+        renderProducts();
+      },
+    });
   }
 
   function renderProducts() {
     const q = document.getElementById('search-input').value.trim().toLowerCase();
     const sort = document.getElementById('sort-select').value;
+    const wishSet = new Set(getWishlist());
 
     let items = allProducts.filter((p) => {
       if (activeCategory !== 'ALL' && p.category !== activeCategory) return false;
+      if (onlyOnSale && !(p.originalPrice && p.originalPrice > p.price)) return false;
+      if (onlyWishlist && !wishSet.has(p.id)) return false;
       if (q) {
         const hay = `${p.name} ${p.sku} ${p.category} ${p.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -107,6 +195,12 @@
       items.sort((a, b) => a.price - b.price);
     } else if (sort === 'price-desc') {
       items.sort((a, b) => b.price - a.price);
+    } else if (sort === 'discount-desc') {
+      items.sort((a, b) => {
+        const pa = a.originalPrice > a.price ? (a.originalPrice - a.price) / a.originalPrice : 0;
+        const pb = b.originalPrice > b.price ? (b.originalPrice - b.price) / b.originalPrice : 0;
+        return pb - pa;
+      });
     } else {
       items.sort((a, b) => Number(b.featured) - Number(a.featured));
     }
@@ -118,7 +212,18 @@
 
     const grid = document.getElementById('product-grid');
     if (items.length === 0) {
-      grid.innerHTML = `<div class="card" style="padding:32px;text-align:center;grid-column:1/-1;">ไม่พบสินค้าที่ค้นหา</div>`;
+      grid.innerHTML = `<div class="card" style="padding:36px;text-align:center;grid-column:1/-1;">
+        <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;">ไม่พบสินค้าที่ตรงกับตัวกรอง</div>
+        <button type="button" id="reset-filters-btn" class="btn btn-outline btn-sm">ล้างตัวกรองทั้งหมด</button>
+      </div>`;
+      document.getElementById('reset-filters-btn')?.addEventListener('click', () => {
+        activeCategory = 'ALL';
+        onlyOnSale = false;
+        onlyWishlist = false;
+        document.getElementById('search-input').value = '';
+        syncFilterButtons();
+        renderProducts();
+      });
       return;
     }
 
@@ -135,16 +240,21 @@
         const salePct = hasSale
           ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)
           : 0;
+        const wished = isWishlisted(p.id);
 
         return `
           <article class="card product-card" data-id="${escapeHtml(p.id)}">
-            <div class="product-thumb">
+            <div class="product-thumb" data-action="quick-view" data-id="${escapeHtml(p.id)}">
               <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml(p.sku.slice(-3))}.svg';" />
               ${hasSale ? `<span class="badge badge-sale">-${salePct}%</span>` : ''}
               <span class="badge badge-category">${escapeHtml(p.category)}</span>
+              <span class="quickview-hint">👁 ดูรายละเอียด</span>
+              <button type="button" class="wishlist-btn ${wished ? 'wishlisted' : ''}" data-action="toggle-wish" data-id="${escapeHtml(p.id)}" title="บันทึกสินค้าโปรด">
+                ${wished ? '❤️' : '🤍'}
+              </button>
             </div>
             <div class="product-body">
-              <h3 class="product-title">${escapeHtml(p.name)}</h3>
+              <h3 class="product-title" data-action="quick-view" data-id="${escapeHtml(p.id)}">${escapeHtml(p.name)}</h3>
               <p class="product-desc">${escapeHtml(p.description)}</p>
               <div class="price-row">
                 <span class="price-now">${formatTHB(p.price)}</span>
@@ -160,15 +270,16 @@
                   .join('')}
               </div>
               <div class="option-row" style="justify-content:space-between;">
-                <select class="select" style="width:auto;padding:4px 8px;font-size:0.8rem;" data-action="pick-color" data-id="${escapeHtml(p.id)}">
+                <div class="color-swatches">
                   ${p.colors
                     .map(
                       (c) =>
-                        `<option value="${escapeHtml(c)}" ${chosen.color === c ? 'selected' : ''}>สี: ${escapeHtml(c)}</option>`
+                        `<button type="button" class="swatch-dot ${chosen.color === c ? 'active' : ''}" data-action="pick-color" data-id="${escapeHtml(p.id)}" data-color="${escapeHtml(c)}" title="${escapeHtml(c)}" style="background:${getColorHex(c)};"></button>`
                     )
                     .join('')}
-                </select>
-                <span style="font-size:0.8rem;color:${p.stock > 0 ? 'var(--muted)' : 'var(--danger)'};">
+                  <span style="font-size:0.76rem;color:var(--muted);">${escapeHtml(chosen.color)}</span>
+                </div>
+                <span style="font-size:0.79rem;color:${p.stock > 0 ? 'var(--muted)' : 'var(--danger)'};">
                   ${p.stock > 0 ? `คงเหลือ ${p.stock}` : 'สินค้าหมด'}
                 </span>
               </div>
@@ -188,17 +299,35 @@
       })
       .join('');
 
-    grid.querySelectorAll('[data-action="pick-size"]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.dataset.id;
-        selectedOptions[id].size = btn.dataset.size;
+    grid.querySelectorAll('[data-action="quick-view"]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-action="toggle-wish"]')) return;
+        const prod = allProducts.find((p) => p.id === el.dataset.id);
+        if (prod) triggerQuickView(prod);
+      });
+    });
+
+    grid.querySelectorAll('[data-action="toggle-wish"]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const res = toggleWishlist(btn.dataset.id);
+        showToast(res.added ? 'เพิ่มในรายการโปรดแล้ว ❤️' : 'นำออกจากรายการโปรดแล้ว');
+        syncFilterButtons();
         renderProducts();
       });
     });
 
-    grid.querySelectorAll('[data-action="pick-color"]').forEach((sel) => {
-      sel.addEventListener('change', () => {
-        selectedOptions[sel.dataset.id].color = sel.value;
+    grid.querySelectorAll('[data-action="pick-size"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedOptions[btn.dataset.id].size = btn.dataset.size;
+        renderProducts();
+      });
+    });
+
+    grid.querySelectorAll('[data-action="pick-color"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedOptions[btn.dataset.id].color = btn.dataset.color;
+        renderProducts();
       });
     });
 
@@ -213,9 +342,9 @@
             color: opt.color,
             qty: 1,
           });
-          renderCartSummary(summary);
+          cartDrawer.renderDrawerSummary(summary);
           showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
-          openCartDrawer();
+          cartDrawer.openDrawer();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -225,91 +354,7 @@
 
   async function refreshCart() {
     const summary = await getCartSummary(currentUser);
-    renderCartSummary(summary);
-  }
-
-  function renderCartSummary(summary) {
-    document.getElementById('nav-cart-count').textContent = summary.itemCount || 0;
-    document.getElementById('drawer-count').textContent = summary.itemCount || 0;
-    document.getElementById('cart-subtotal').textContent = formatTHB(summary.subtotal);
-    document.getElementById('cart-shipping').textContent =
-      summary.items.length === 0
-        ? formatTHB(0)
-        : summary.shippingFee === 0
-          ? 'ฟรี'
-          : formatTHB(summary.shippingFee);
-    document.getElementById('cart-total').textContent = formatTHB(summary.total);
-
-    const discRow = document.getElementById('cart-discount-row');
-    if (summary.discountAmount > 0) {
-      discRow.style.display = 'flex';
-      document.getElementById('cart-discount-label').textContent = `ส่วนลดทั้งร้าน (${summary.discountPercent}%)`;
-      document.getElementById('cart-discount-val').textContent = `-${formatTHB(summary.discountAmount)}`;
-    } else {
-      discRow.style.display = 'none';
-    }
-
-    document.getElementById('go-checkout-btn').disabled = summary.items.length === 0;
-
-    const host = document.getElementById('cart-items-host');
-    if (summary.items.length === 0) {
-      host.innerHTML = `<div style="text-align:center;color:var(--muted);padding:32px 0;">ยังไม่มีสินค้าในตะกร้า</div>`;
-      return;
-    }
-
-    host.innerHTML = summary.items
-      .map(
-        (item) => `
-        <div class="cart-item">
-          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml((item.sku||'').slice(-3))}.svg';" />
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <div style="display:flex;justify-content:space-between;gap:8px;">
-              <strong style="font-size:0.9rem;">${escapeHtml(item.name)}</strong>
-              <button type="button" class="btn btn-outline btn-sm" data-remove="${escapeHtml(item.itemKey)}">ลบ</button>
-            </div>
-            <div style="font-size:0.8rem;color:var(--muted);">ไซส์ ${escapeHtml(item.size)} • สี ${escapeHtml(item.color)}</div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div class="qty-box">
-                <button type="button" data-dec="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">-</button>
-                <span>${item.qty}</span>
-                <button type="button" data-inc="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">+</button>
-              </div>
-              <strong>${formatTHB(item.lineTotal)}</strong>
-            </div>
-          </div>
-        </div>
-      `
-      )
-      .join('');
-
-    host.querySelectorAll('[data-dec]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        const summaryNext = await updateCartQty(currentUser, b.dataset.dec, Number(b.dataset.qty) - 1);
-        renderCartSummary(summaryNext);
-      });
-    });
-
-    host.querySelectorAll('[data-inc]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        const summaryNext = await updateCartQty(currentUser, b.dataset.inc, Number(b.dataset.qty) + 1);
-        renderCartSummary(summaryNext);
-      });
-    });
-
-    host.querySelectorAll('[data-remove]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        const summaryNext = await removeFromCart(currentUser, b.dataset.remove);
-        renderCartSummary(summaryNext);
-      });
-    });
-  }
-
-  function openCartDrawer() {
-    document.getElementById('cart-drawer-backdrop').classList.add('open');
-  }
-
-  function closeCartDrawer() {
-    document.getElementById('cart-drawer-backdrop').classList.remove('open');
+    cartDrawer.renderDrawerSummary(summary);
   }
 
   init().catch((err) => showToast(err.message, true));

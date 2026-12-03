@@ -184,8 +184,76 @@ async function runTests() {
     assert.strictEqual(verifyPay.status, 200);
     assert.strictEqual(verifyPay.data.order.paymentStatus, 'paid');
 
-    // Verify HTML pages serve with HTTP 200
-    for (const page of ['/index.html', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
+    // 9. Promotions & Coupons flow
+    const promoRes = await jsonReq(baseUrl, '/api/promotions');
+    assert.strictEqual(promoRes.status, 200);
+    assert.ok(promoRes.data.coupons.length >= 5);
+    assert.ok(promoRes.data.promotions.length >= 3);
+    assert.ok(promoRes.data.flashSaleProducts.length > 0);
+    assert.ok(promoRes.data.flashSaleEndsAt);
+
+    // Admin creates a custom coupon, toggles, and uses it in checkout
+    const createCoupon = await jsonReq(baseUrl, '/api/admin/coupons', {
+      method: 'POST',
+      cookie: adminCookie,
+      body: {
+        code: 'FLASH200',
+        title: 'ลดพิเศษ ฿200',
+        type: 'fixed',
+        value: 200,
+        minSpend: 500,
+        description: 'คูปองทดสอบจากแอดมิน',
+      },
+    });
+    assert.strictEqual(createCoupon.status, 201);
+    assert.strictEqual(createCoupon.data.coupon.code, 'FLASH200');
+
+    // Add 2 items (2 * 650 = 1300; global discount 10% = 130 -> 1170 >= 500)
+    await jsonReq(baseUrl, '/api/cart', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: { productId: 'prd_025', size: 'L', color: 'Charcoal', qty: 2 },
+    });
+    const badCoupon = await jsonReq(baseUrl, '/api/cart/coupon', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: { couponCode: 'VIP250' }, // minSpend 1800 -> should fail
+    });
+    assert.strictEqual(badCoupon.status, 400);
+
+    const applyCouponRes = await jsonReq(baseUrl, '/api/cart/coupon', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: { couponCode: 'FLASH200' },
+    });
+    assert.strictEqual(applyCouponRes.status, 200);
+    assert.strictEqual(applyCouponRes.data.couponCode, 'FLASH200');
+    assert.strictEqual(applyCouponRes.data.couponDiscountAmount, 200);
+
+    const couponOrderRes = await jsonReq(baseUrl, '/api/orders', {
+      method: 'POST',
+      cookie: customerCookie,
+      body: {
+        customerName: 'Coupon Tester',
+        phone: '0891234567',
+        address: '123 Sukhumvit Road, Bangkok 10110',
+        paymentMethod: 'promptpay',
+        couponCode: 'FLASH200',
+        confirmSimulatedPayment: true,
+      },
+    });
+    assert.strictEqual(couponOrderRes.status, 201);
+    assert.strictEqual(couponOrderRes.data.order.couponCode, 'FLASH200');
+    assert.strictEqual(couponOrderRes.data.order.couponDiscountAmount, 200);
+
+    const delCoupon = await jsonReq(baseUrl, '/api/admin/coupons/FLASH200', {
+      method: 'DELETE',
+      cookie: adminCookie,
+    });
+    assert.strictEqual(delCoupon.status, 200);
+
+    // Verify HTML & JS pages serve with HTTP 200
+    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
       const pageRes = await fetch(`${baseUrl}${page}`);
       assert.strictEqual(pageRes.status, 200, `${page} should return 200`);
     }

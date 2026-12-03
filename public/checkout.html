@@ -98,9 +98,25 @@
       <aside class="card" style="padding:22px;position:sticky;top:88px;">
         <h2 style="margin-top:0;font-size:1.15rem;">รายการสินค้า</h2>
         <div id="summary-items" style="display:grid;gap:10px;margin-bottom:16px;"></div>
+
+        <div class="coupon-box">
+          <div style="font-size:0.8rem;font-weight:700;margin-bottom:6px;">🎟️ โค้ดส่วนลด / โปรโมชัน</div>
+          <div class="coupon-input-row">
+            <input id="checkout-coupon-input" type="text" class="input" placeholder="เช่น SHOPAP100, NEWLOOK15" />
+            <button type="button" id="checkout-coupon-apply" class="btn btn-primary btn-sm">ใช้โค้ด</button>
+            <button type="button" id="checkout-coupon-remove" class="btn btn-outline btn-sm" style="display:none;">ลบ</button>
+          </div>
+          <div id="checkout-coupon-msg" style="font-size:0.78rem;color:var(--muted);margin-top:6px;">
+            ยังไม่มีโค้ด? <a href="/promotions.html" style="color:var(--accent-strong);font-weight:700;text-decoration:underline;">เก็บโค้ดที่หน้าโปรโมชัน</a>
+          </div>
+        </div>
+
         <div class="summary-row"><span>ราคาสินค้า</span><strong id="sum-subtotal">฿0</strong></div>
         <div class="summary-row" id="sum-discount-row" style="display:none;color:var(--success);">
           <span id="sum-discount-label">ส่วนลด</span><strong id="sum-discount-val">-฿0</strong>
+        </div>
+        <div class="summary-row" id="sum-coupon-row" style="display:none;color:var(--violet);">
+          <span id="sum-coupon-label">โค้ดส่วนลด</span><strong id="sum-coupon-val">-฿0</strong>
         </div>
         <div class="summary-row"><span>ค่าจัดส่ง</span><strong id="sum-shipping">฿0</strong></div>
         <div class="summary-row summary-total"><span>ยอดชำระสุทธิ</span><span id="sum-total">฿0</span></div>

@@ -4,7 +4,9 @@
     getGuestCart,
     clearGuestCart,
     getCurrentUser,
+    getCartSummary,
     renderNavbar,
+    mountCartDrawer,
     showToast,
   } = window.ShopAP;
 
@@ -13,6 +15,8 @@
 
   const user = await getCurrentUser();
   renderNavbar(user, 'login');
+  const cartDrawer = mountCartDrawer(() => null);
+  getCartSummary(null).then((s) => cartDrawer.renderDrawerSummary(s)).catch(() => {});
   if (user) {
     window.location.href = nextUrl || (user.role === 'admin' ? '/admin.html' : '/index.html');
     return;
