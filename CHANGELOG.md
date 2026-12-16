@@ -2,6 +2,20 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-12-16] - Verified 100 Unique Photos, Metadata Alignment & Single-Color Cards
+### Fixed & Changed
+- **100-Shirt Catalog Photo & Metadata Alignment (`src/catalog100.js`, `public/assets/shirts/ap-001.svg`..`ap-100.svg`)**:
+  - Replaced duplicate/mismatched Unsplash photo IDs (previously 47 shared URLs) with **100 genuinely unique, visually verified photos** (20 per category: `T-Shirt`, `Oversize`, `Polo`, `Shirt`, `Hoodie`).
+  - Aligned every product's English title, single fixed color (`colors: [item.color]`), Thai description, and fallback SVG palette with the actual garment style and color shown in its photo.
+- **Removed Interactive Color Picker Buttons (`public/js/shop.js`, `public/js/common.js`, `public/js/promotions.js`)**:
+  - Removed color selector buttons (`pick-color` / `qv-color`) from product cards and Quick View modal so each product displays its true single color matching its image without switching variants.
+- **Color Swatches (`public/js/common.js`)**:
+  - Added `Crimson Red`, `Burnt Orange`, and `Deep Purple` hex mappings to `COLOR_HEX_MAP`.
+- **Store Migration v3 (`src/store.js`)**:
+  - Added `catalogVersion: 3` migration in `Store.migrateImages()` to update existing local (`data/store.json`) and Vercel Blob (`shopap/store.json`) records with corrected names, categories, single color array, descriptions, SVG paths, and image URLs while preserving custom prices, stock, orders, coupons, and admin-uploaded images.
+- **Tests (`tests/api.test.js`)**:
+  - Added assertions verifying 100 distinct base image URLs (ignoring query parameters), single color per item, `name` / color consistency, `v1 -> v3` store migration, and absence of color-picker button handlers in `shop.js` / `common.js`.
+
 ## [2026-12-03] - Promotions Center, Interactive Coupon System & Major UI Upgrade
 ### Added
 - **Dedicated Promotions Page (`public/promotions.html`, `public/js/promotions.js`)**:

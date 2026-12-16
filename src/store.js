@@ -117,6 +117,7 @@ function createDefaultPromotions() {
 function createInitialData() {
   const now = new Date().toISOString();
   return {
+    catalogVersion: 3,
     users: [
       {
         id: 'usr_admin',
@@ -220,15 +221,32 @@ class Store {
     if (Array.isArray(this.data.products)) {
       const freshCatalog = buildCatalog100();
       const map = new Map(freshCatalog.map((p) => [p.id, p]));
+      const needsCatalogV2 = !this.data.catalogVersion || this.data.catalogVersion < 3;
+
       for (const p of this.data.products) {
-        if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-')) {
-          const fresh = map.get(p.id);
-          if (fresh?.image) {
+        const fresh = map.get(p.id);
+        if (!fresh) continue;
+
+        if (needsCatalogV2) {
+          p.name = fresh.name;
+          p.category = fresh.category;
+          p.colors = fresh.colors;
+          p.description = fresh.description;
+          p.svgImage = fresh.svgImage;
+          if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-') || p.image.includes('images.unsplash.com/')) {
             p.image = fresh.image;
-            if (fresh.svgImage) p.svgImage = fresh.svgImage;
-            modified = true;
           }
+          modified = true;
+        } else if (!p.image || p.image.endsWith('.svg') || p.image.includes('/assets/shirts/ap-')) {
+          p.image = fresh.image;
+          if (fresh.svgImage) p.svgImage = fresh.svgImage;
+          modified = true;
         }
+      }
+
+      if (needsCatalogV2) {
+        this.data.catalogVersion = 3;
+        modified = true;
       }
     }
 

@@ -49,6 +49,35 @@ async function runTests() {
     assert.strictEqual(new Set(catalog.data.products.map((p) => p.sku)).size, 100);
     assert.strictEqual(new Set(catalog.data.products.map((p) => p.price)).size, 100);
     assert.strictEqual(new Set(catalog.data.products.map((p) => p.image)).size, 100);
+    assert.strictEqual(
+      new Set(catalog.data.products.map((p) => String(p.image).split('?')[0])).size,
+      100,
+      'all 100 products should use 100 genuinely distinct base image URLs'
+    );
+    for (const p of catalog.data.products) {
+      assert.strictEqual(p.colors.length, 1, `${p.id} should have a single fixed color matching its photo`);
+      assert.ok(
+        p.name.endsWith(`— ${p.colors[0]}`),
+        `${p.id} name "${p.name}" should match primary color "${p.colors[0]}"`
+      );
+    }
+
+    // 1b. Verify v1 -> v3 catalog migration preserves admin price while fixing mismatched photo/name/color
+    const legacyPath = path.join(tmpDir, 'legacy-store.json');
+    const legacySeed = JSON.parse(fs.readFileSync(storePath, 'utf8'));
+    delete legacySeed.catalogVersion;
+    legacySeed.products[0].name = 'Old Mismatched Shirt';
+    legacySeed.products[0].colors = ['WrongColor', 'OtherColor'];
+    legacySeed.products[0].price = 777;
+    legacySeed.products[0].image = 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80&shirt=001';
+    fs.writeFileSync(legacyPath, JSON.stringify(legacySeed, null, 2));
+    const migratedStore = new Store(legacyPath);
+    const migratedFirst = migratedStore.getProductById('prd_001');
+    assert.strictEqual(migratedStore.data.catalogVersion, 3);
+    assert.strictEqual(migratedFirst.price, 777);
+    assert.ok(migratedFirst.name.includes('Jet Black'));
+    assert.deepStrictEqual(migratedFirst.colors, ['Jet Black']);
+    assert.ok(!migratedFirst.image.includes('shirt=001'));
 
     // 2. Register customer + duplicate rejection
     const reg = await jsonReq(baseUrl, '/api/auth/register', {
@@ -252,10 +281,14 @@ async function runTests() {
     });
     assert.strictEqual(delCoupon.status, 200);
 
-    // Verify HTML & JS pages serve with HTTP 200
-    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
+    // Verify HTML & JS pages serve with HTTP 200 and no color-picker buttons remain
+    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/js/shop.js', '/js/common.js', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
       const pageRes = await fetch(`${baseUrl}${page}`);
       assert.strictEqual(pageRes.status, 200, `${page} should return 200`);
+      if (page === '/js/shop.js' || page === '/js/common.js') {
+        const body = await pageRes.text();
+        assert.ok(!body.includes('pick-color') && !body.includes('qv-color'), `${page} should not render color-picker buttons`);
+      }
     }
 
     console.log('ALL SHOPAP API & PAGE TESTS PASSED!');

@@ -270,15 +270,7 @@
                   .join('')}
               </div>
               <div class="option-row" style="justify-content:space-between;">
-                <div class="color-swatches">
-                  ${p.colors
-                    .map(
-                      (c) =>
-                        `<button type="button" class="swatch-dot ${chosen.color === c ? 'active' : ''}" data-action="pick-color" data-id="${escapeHtml(p.id)}" data-color="${escapeHtml(c)}" title="${escapeHtml(c)}" style="background:${getColorHex(c)};"></button>`
-                    )
-                    .join('')}
-                  <span style="font-size:0.76rem;color:var(--muted);">${escapeHtml(chosen.color)}</span>
-                </div>
+                <span style="font-size:0.78rem;color:var(--muted);">สี ${escapeHtml(chosen.color)}</span>
                 <span style="font-size:0.79rem;color:${p.stock > 0 ? 'var(--muted)' : 'var(--danger)'};">
                   ${p.stock > 0 ? `คงเหลือ ${p.stock}` : 'สินค้าหมด'}
                 </span>
@@ -320,13 +312,6 @@
     grid.querySelectorAll('[data-action="pick-size"]').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedOptions[btn.dataset.id].size = btn.dataset.size;
-        renderProducts();
-      });
-    });
-
-    grid.querySelectorAll('[data-action="pick-color"]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedOptions[btn.dataset.id].color = btn.dataset.color;
         renderProducts();
       });
     });

@@ -369,7 +369,7 @@
               <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml(p.sku.slice(-3))}.svg';" />
               <span class="badge badge-sale">-${p.discountPercent}%</span>
               <span class="badge badge-category">${escapeHtml(p.category)}</span>
-              <span class="quickview-hint">👁 เลือกไซส์/สี</span>
+              <span class="quickview-hint">👁 ดูรายละเอียด</span>
               <button type="button" class="wishlist-btn ${wished ? 'wishlisted' : ''}" data-flash-wish="${escapeHtml(p.id)}" title="บันทึกสินค้าโปรด">
                 ${wished ? '❤️' : '🤍'}
               </button>

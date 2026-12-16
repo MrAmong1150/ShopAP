@@ -24,6 +24,9 @@
     Cobalt: '#2563eb',
     Espresso: '#3e2723',
     'Lavender Mist': '#8b7ec8',
+    'Crimson Red': '#dc2626',
+    'Burnt Orange': '#ea580c',
+    'Deep Purple': '#6d28d9',
     Black: '#18181b',
     White: '#ffffff',
   };
@@ -564,15 +567,8 @@
               ${hasSale ? `<span class="price-old">${formatTHB(product.originalPrice)}</span>` : ''}
               ${hasSale ? `<span class="badge badge-success">ประหยัด ${formatTHB(saved)}</span>` : ''}
             </div>
-            <div>
-              <div style="font-size:0.82rem;font-weight:700;margin-bottom:6px;">เลือกสี: <span style="color:var(--muted);font-weight:500;">${escapeHtml(pickedColor)}</span></div>
-              <div class="color-swatches">
-                ${colors
-                  .map(
-                    (c) => `<button type="button" class="swatch-dot ${pickedColor === c ? 'active' : ''}" data-qv-color="${escapeHtml(c)}" title="${escapeHtml(c)}" style="background:${getColorHex(c)};"></button>`
-                  )
-                  .join('')}
-              </div>
+            <div style="font-size:0.84rem;color:var(--muted);">
+              <strong style="color:var(--text);">สี:</strong> ${escapeHtml(pickedColor)}
             </div>
             <div>
               <div style="font-size:0.82rem;font-weight:700;margin-bottom:6px;">เลือกไซส์:</div>
@@ -605,12 +601,6 @@
       `;
 
       document.getElementById('qv-close').addEventListener('click', () => modal.classList.remove('open'));
-      document.querySelectorAll('[data-qv-color]').forEach((b) => {
-        b.addEventListener('click', () => {
-          pickedColor = b.dataset.qvColor;
-          renderBody();
-        });
-      });
       document.querySelectorAll('[data-qv-size]').forEach((b) => {
         b.addEventListener('click', () => {
           pickedSize = b.dataset.qvSize;
