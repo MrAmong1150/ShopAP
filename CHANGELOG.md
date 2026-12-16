@@ -2,7 +2,16 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
-## [2026-12-16] - Verified 100 Unique Photos, Metadata Alignment & Single-Color Cards
+## [2026-12-16] - Mobile System, Responsive Overhaul & Catalog Alignment
+### Added
+- **Mobile Navigation & App-Style Experience (`public/js/common.js`, `public/css/styles.css`)**:
+  - Added compact mobile top header with Cart quick button + collapsible Hamburger Menu Drawer (`#mobile-nav-menu`) for viewports `<= 768px`.
+  - Added sticky frosted-glass **Mobile Bottom App Bar** (`#mobile-bottom-nav`) with `safe-area-inset-bottom` support for one-thumb access to Storefront, Promotions, Cart Drawer (with live badge), Orders, and Account/Admin.
+  - Added **2-Column Mobile Product Grid**, horizontally scrollable category pills and admin tabs, full-width mobile search/sort bar (`16px` inputs to avoid iOS zoom), full-height `100dvh` mobile Cart Drawer, and bottom-sheet Quick View / Admin modals.
+  - Made Checkout summary, Promotions Lucky Wheel stage, Coupon grid, and Admin bank-account/coupon/product forms fully responsive without horizontal overflow on narrow mobile screens (`320px`+).
+- **PWA Web App Support (`public/manifest.webmanifest`, `public/assets/icon.svg`, all `public/*.html`)**:
+  - Added web app manifest, vector app icon, `viewport-fit=cover`, `theme-color`, and `apple-mobile-web-app-capable` metadata across all pages.
+
 ### Fixed & Changed
 - **100-Shirt Catalog Photo & Metadata Alignment (`src/catalog100.js`, `public/assets/shirts/ap-001.svg`..`ap-100.svg`)**:
   - Replaced duplicate/mismatched Unsplash photo IDs (previously 47 shared URLs) with **100 genuinely unique, visually verified photos** (20 per category: `T-Shirt`, `Oversize`, `Polo`, `Shirt`, `Hoodie`).

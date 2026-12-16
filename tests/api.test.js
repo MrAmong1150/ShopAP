@@ -281,13 +281,20 @@ async function runTests() {
     });
     assert.strictEqual(delCoupon.status, 200);
 
-    // Verify HTML & JS pages serve with HTTP 200 and no color-picker buttons remain
-    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/js/shop.js', '/js/common.js', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
+    // Verify HTML, PWA manifest, icon, CSS & JS assets serve with HTTP 200 and no color-picker buttons remain
+    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/js/shop.js', '/js/common.js', '/css/styles.css', '/manifest.webmanifest', '/assets/icon.svg', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
       const pageRes = await fetch(`${baseUrl}${page}`);
       assert.strictEqual(pageRes.status, 200, `${page} should return 200`);
       if (page === '/js/shop.js' || page === '/js/common.js') {
         const body = await pageRes.text();
         assert.ok(!body.includes('pick-color') && !body.includes('qv-color'), `${page} should not render color-picker buttons`);
+        if (page === '/js/common.js') {
+          assert.ok(body.includes('mobile-bottom-nav') && body.includes('mobile-nav-menu'), 'common.js should include mobile navigation');
+        }
+      }
+      if (page === '/index.html') {
+        const html = await pageRes.text();
+        assert.ok(html.includes('manifest.webmanifest') && html.includes('viewport-fit=cover'), 'index.html should include mobile PWA meta and manifest');
       }
     }
 

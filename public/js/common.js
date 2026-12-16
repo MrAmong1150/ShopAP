@@ -189,11 +189,13 @@
 
   async function addToCart(user, { productId, size, color, qty = 1 }) {
     const couponCode = getActiveCoupon();
-    const cartBtn = document.getElementById('open-cart-btn');
-    if (cartBtn) {
-      cartBtn.classList.remove('cart-bump');
-      void cartBtn.offsetWidth;
-      cartBtn.classList.add('cart-bump');
+    for (const id of ['open-cart-btn', 'mobile-open-cart-btn']) {
+      const cartBtn = document.getElementById(id);
+      if (cartBtn) {
+        cartBtn.classList.remove('cart-bump');
+        void cartBtn.offsetWidth;
+        cartBtn.classList.add('cart-bump');
+      }
     }
     if (user) {
       return apiFetch('/api/cart', {
@@ -289,17 +291,92 @@
                 : `<a href="/login.html" class="btn btn-primary btn-sm">เข้าสู่ระบบ / สมัครสมาชิก</a>`
             }
           </nav>
+          <div class="mobile-nav-actions">
+            <button type="button" id="mobile-open-cart-btn" class="btn btn-outline btn-sm cart-btn" aria-label="ตะกร้าสินค้า">
+              🛒 <span id="mobile-cart-count" class="cart-count">0</span>
+            </button>
+            <button type="button" id="mobile-menu-toggle" class="btn btn-outline btn-sm mobile-menu-btn" aria-label="เปิดเมนู" aria-expanded="false">
+              ☰
+            </button>
+          </div>
+        </div>
+        <div id="mobile-nav-menu" class="mobile-nav-menu">
+          <div class="container mobile-nav-menu-inner">
+            <a href="/index.html" class="mobile-drawer-link ${activePath === 'shop' ? 'active' : ''}">🏠 หน้าร้านเสื้อ 100 แบบ</a>
+            <a href="/promotions.html" class="mobile-drawer-link ${activePath === 'promotions' ? 'active' : ''}">
+              <span>🔥 โปรโมชัน &amp; โค้ดส่วนลด</span>
+              <span class="nav-hot-pill">HOT</span>
+            </a>
+            <a href="${user ? '/orders.html' : '/login.html?next=/orders.html'}" class="mobile-drawer-link ${activePath === 'orders' ? 'active' : ''}">📦 คำสั่งซื้อของฉัน</a>
+            ${isAdmin ? `<a href="/admin.html" class="mobile-drawer-link ${activePath === 'admin' ? 'active' : ''}">⚙️ หลังบ้าน Admin</a>` : ''}
+            <div class="mobile-drawer-divider"></div>
+            ${
+              user
+                ? `<div class="mobile-drawer-user">
+                     <span>เข้าสู่ระบบในชื่อ <strong>${escapeHtml(user.name)}</strong>${isAdmin ? ' (Admin)' : ''}</span>
+                     <button type="button" id="mobile-logout-btn" class="btn btn-outline btn-sm">ออกจากระบบ</button>
+                   </div>`
+                : `<a href="/login.html" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบ / สมัครสมาชิก</a>`
+            }
+          </div>
         </div>
       </header>
     `;
 
-    const logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
-        await apiFetch('/api/auth/logout', { method: 'POST' });
-        window.location.href = '/index.html';
+    let bottomNav = document.getElementById('mobile-bottom-nav');
+    if (!bottomNav) {
+      bottomNav = document.createElement('nav');
+      bottomNav.id = 'mobile-bottom-nav';
+      bottomNav.className = 'mobile-bottom-nav';
+      bottomNav.setAttribute('aria-label', 'เมนูหลักบนมือถือ');
+      document.body.appendChild(bottomNav);
+    }
+    bottomNav.innerHTML = `
+      <a href="/index.html" class="bottom-nav-item ${activePath === 'shop' ? 'active' : ''}">
+        <span class="bottom-nav-icon">🏠</span>
+        <span>หน้าร้าน</span>
+      </a>
+      <a href="/promotions.html" class="bottom-nav-item ${activePath === 'promotions' ? 'active' : ''}">
+        <span class="bottom-nav-icon">🔥</span>
+        <span>โปรโมชัน</span>
+      </a>
+      <button type="button" id="bottom-open-cart-btn" class="bottom-nav-item">
+        <span class="bottom-nav-icon">🛒<span id="bottom-cart-count" class="bottom-cart-badge">0</span></span>
+        <span>ตะกร้า</span>
+      </button>
+      <a href="${user ? '/orders.html' : '/login.html?next=/orders.html'}" class="bottom-nav-item ${activePath === 'orders' ? 'active' : ''}">
+        <span class="bottom-nav-icon">📦</span>
+        <span>ออเดอร์</span>
+      </a>
+      ${
+        isAdmin
+          ? `<a href="/admin.html" class="bottom-nav-item ${activePath === 'admin' ? 'active' : ''}">
+               <span class="bottom-nav-icon">⚙️</span>
+               <span>Admin</span>
+             </a>`
+          : `<a href="${user ? '/orders.html' : '/login.html'}" class="bottom-nav-item ${activePath === 'login' ? 'active' : ''}">
+               <span class="bottom-nav-icon">👤</span>
+               <span>${user ? 'บัญชี' : 'เข้าสู่ระบบ'}</span>
+             </a>`
+      }
+    `;
+
+    const menuToggle = document.getElementById('mobile-menu-toggle');
+    const mobileMenu = document.getElementById('mobile-nav-menu');
+    if (menuToggle && mobileMenu) {
+      menuToggle.addEventListener('click', () => {
+        const isOpen = mobileMenu.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+        menuToggle.textContent = isOpen ? '✕' : '☰';
       });
     }
+
+    async function doLogout() {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/index.html';
+    }
+    document.getElementById('logout-btn')?.addEventListener('click', doLogout);
+    document.getElementById('mobile-logout-btn')?.addEventListener('click', doLogout);
   }
 
   function mountCartDrawer(getUserFn, onMutatedFn) {
@@ -350,10 +427,23 @@
       document.body.appendChild(backdrop);
     }
 
-    const openDrawer = () => backdrop.classList.add('open');
+    const openDrawer = () => {
+      const mobileMenu = document.getElementById('mobile-nav-menu');
+      const menuToggle = document.getElementById('mobile-menu-toggle');
+      if (mobileMenu?.classList.contains('open')) {
+        mobileMenu.classList.remove('open');
+        if (menuToggle) {
+          menuToggle.setAttribute('aria-expanded', 'false');
+          menuToggle.textContent = '☰';
+        }
+      }
+      backdrop.classList.add('open');
+    };
     const closeDrawer = () => backdrop.classList.remove('open');
 
     document.getElementById('open-cart-btn')?.addEventListener('click', openDrawer);
+    document.getElementById('mobile-open-cart-btn')?.addEventListener('click', openDrawer);
+    document.getElementById('bottom-open-cart-btn')?.addEventListener('click', openDrawer);
     document.getElementById('close-cart-btn')?.addEventListener('click', closeDrawer);
     backdrop.addEventListener('click', (e) => {
       if (e.target.id === 'cart-drawer-backdrop') closeDrawer();
@@ -394,9 +484,17 @@
     });
 
     function renderDrawerSummary(summary) {
+      const count = summary.itemCount || 0;
       const navCount = document.getElementById('nav-cart-count');
-      if (navCount) navCount.textContent = summary.itemCount || 0;
-      document.getElementById('drawer-count').textContent = summary.itemCount || 0;
+      if (navCount) navCount.textContent = count;
+      const mobCount = document.getElementById('mobile-cart-count');
+      if (mobCount) mobCount.textContent = count;
+      const botCount = document.getElementById('bottom-cart-count');
+      if (botCount) {
+        botCount.textContent = count;
+        botCount.style.display = count > 0 ? 'inline-flex' : 'none';
+      }
+      document.getElementById('drawer-count').textContent = count;
       document.getElementById('cart-subtotal').textContent = formatTHB(summary.subtotal);
       document.getElementById('cart-shipping').textContent =
         summary.items.length === 0

@@ -365,7 +365,6 @@
     const banksHost = document.getElementById('settings-banks-host');
     const row = document.createElement('div');
     row.className = 'bank-edit-row';
-    row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:center;';
     row.innerHTML = `
       <input type="text" class="input" data-bf="bankName" placeholder="ชื่อธนาคาร" value="${escapeHtml(bank.bankName || '')}" />
       <input type="text" class="input" data-bf="accountName" placeholder="ชื่อบัญชี" value="${escapeHtml(bank.accountName || '')}" />

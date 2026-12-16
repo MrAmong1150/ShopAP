@@ -1,0 +1,18 @@
+{
+  "name": "ShopAP — ร้านขายเสื้อออนไลน์",
+  "short_name": "ShopAP",
+  "description": "ร้านขายเสื้อออนไลน์ 100 ดีไซน์ พร้อมโปรโมชัน คูปองส่วนลด และชำระเงิน PromptPay QR",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#111827",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
