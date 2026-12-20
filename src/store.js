@@ -461,8 +461,9 @@ class Store {
 
   createProduct(input) {
     const now = new Date().toISOString();
+    const customId = input.id && !this.getProductById(input.id) ? String(input.id).trim() : null;
     const product = {
-      id: `prd_${crypto.randomBytes(4).toString('hex')}`,
+      id: customId || `prd_${crypto.randomBytes(4).toString('hex')}`,
       sku: String(input.sku || `AP-${Date.now().toString().slice(-4)}`).trim(),
       name: String(input.name).trim(),
       category: String(input.category || 'T-Shirt').trim(),
@@ -476,6 +477,7 @@ class Store {
       stock: Math.max(0, Math.floor(Number(input.stock ?? 20))),
       featured: Boolean(input.featured),
       image: String(input.image || '/assets/shirts/tshirt-black.svg').trim(),
+      ...(input.svgImage ? { svgImage: String(input.svgImage).trim() } : {}),
       description: String(input.description || '').trim(),
       updatedAt: now,
     };

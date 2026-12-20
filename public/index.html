@@ -77,8 +77,13 @@
           <button type="button" class="pill" id="filter-wish-btn">❤️ โปรด (<span id="wish-count">0</span>)</button>
         </div>
         <div class="search-controls">
-          <input type="search" id="search-input" class="input" style="width:220px;" placeholder="ค้นหาชื่อเสื้อ / SKU..." />
-          <select id="sort-select" class="select" style="width:185px;">
+          <label class="switch" title="กรองเฉพาะสินค้าพร้อมส่งทันที">
+            <input type="checkbox" id="in-stock-toggle" class="switch-input" role="switch" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span>พร้อมส่ง</span>
+          </label>
+          <input type="search" id="search-input" class="input" style="width:210px;" placeholder="ค้นหาชื่อเสื้อ / SKU..." />
+          <select id="sort-select" class="select" style="width:175px;">
             <option value="featured">เรียงตามแนะนำ</option>
             <option value="discount-desc">ลดราคาสูงสุด %</option>
             <option value="price-asc">ราคา: ต่ำ → สูง</option>

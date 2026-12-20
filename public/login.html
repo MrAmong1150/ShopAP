@@ -23,7 +23,7 @@
       <div id="auth-error" style="display:none;padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);margin-bottom:14px;font-size:0.88rem;"></div>
 
       <!-- Login Form -->
-      <form id="login-form">
+      <form id="login-form" novalidate>
         <div class="form-group">
           <label for="login-email">อีเมล</label>
           <input id="login-email" type="email" class="input" required placeholder="name@example.com" />
@@ -32,11 +32,11 @@
           <label for="login-password">รหัสผ่าน</label>
           <input id="login-password" type="password" class="input" required placeholder="กรอกรหัสผ่าน" />
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบ</button>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบ</button>
       </form>
 
       <!-- Register Form -->
-      <form id="register-form" style="display:none;">
+      <form id="register-form" style="display:none;" novalidate>
         <div class="form-group">
           <label for="reg-name">ชื่อ-นามสกุล หรือชื่อผู้ใช้</label>
           <input id="reg-name" type="text" class="input" required minlength="2" placeholder="เช่น สมชาย ใจดี" />
@@ -48,12 +48,30 @@
         <div class="form-group">
           <label for="reg-password">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label>
           <input id="reg-password" type="password" class="input" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" />
+          <div id="pw-strength-wrap" class="pw-strength-wrap" data-level="0" style="display:none;">
+            <div class="pw-strength-head">
+              <span>ความปลอดภัยรหัสผ่าน</span>
+              <span id="pw-strength-label">-</span>
+            </div>
+            <div class="pw-strength-bars">
+              <div class="pw-strength-bar"></div>
+              <div class="pw-strength-bar"></div>
+              <div class="pw-strength-bar"></div>
+              <div class="pw-strength-bar"></div>
+            </div>
+            <div class="pw-checks">
+              <span class="pw-check" id="pw-chk-len">○ 6+ ตัวอักษร</span>
+              <span class="pw-check" id="pw-chk-upper">○ ตัวพิมพ์ใหญ่</span>
+              <span class="pw-check" id="pw-chk-num">○ ตัวเลข</span>
+              <span class="pw-check" id="pw-chk-sym">○ อักขระพิเศษ</span>
+            </div>
+          </div>
         </div>
         <div class="form-group">
           <label for="reg-confirm">ยืนยันรหัสผ่าน</label>
           <input id="reg-confirm" type="password" class="input" required minlength="6" placeholder="กรอกรหัสผ่านอีกครั้ง" />
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">สมัครสมาชิก</button>
+        <button type="submit" id="register-submit-btn" class="btn btn-primary" style="width:100%;">สมัครสมาชิก</button>
       </form>
 
       <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border);font-size:0.84rem;color:var(--muted);">

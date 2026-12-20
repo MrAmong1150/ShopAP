@@ -503,9 +503,21 @@ textarea {
 .input:focus,
 .select:focus,
 .textarea:focus {
-  outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Accessible Focus Ring — never strip globally */
+:focus-visible {
+  outline: 3px solid rgba(245, 158, 11, 0.85);
+  outline-offset: 2px;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.textarea:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 0;
 }
 
 /* Product Grid & Cards */
@@ -1449,6 +1461,10 @@ th {
   font-size: 0.92rem;
   font-weight: 600;
   display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: min(440px, calc(100vw - 28px));
   animation: toast-in 0.25s var(--ease);
 }
 
@@ -1458,11 +1474,264 @@ th {
 }
 
 .toast.show {
-  display: block;
+  display: flex;
 }
 
 .toast.error {
   background: var(--danger);
+}
+
+.toast-undo-btn {
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.toast-undo-btn:hover {
+  background: rgba(245, 158, 11, 0.3);
+}
+
+/* Loading Button + Spinner */
+.btn.is-loading {
+  opacity: 0.78;
+  cursor: wait;
+  pointer-events: none;
+}
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: btn-spin 0.65s linear infinite;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Copy Feedback */
+.btn.is-copied {
+  background: var(--success-soft) !important;
+  border-color: #6ee7b7 !important;
+  color: #065f46 !important;
+}
+
+/* Instant Toggle Switch (No Save Button) */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background 0.2s var(--ease);
+  flex-shrink: 0;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.22);
+  transition: transform 0.2s var(--ease);
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--success);
+}
+
+.switch-input:checked + .switch-track .switch-thumb {
+  transform: translateX(18px);
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 3px solid rgba(245, 158, 11, 0.85);
+  outline-offset: 2px;
+}
+
+.switch-input:disabled + .switch-track {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Inline Validation */
+.input.is-invalid,
+.select.is-invalid,
+.textarea.is-invalid {
+  border-color: var(--danger);
+  background: #fffafb;
+}
+
+.input.is-valid,
+.select.is-valid,
+.textarea.is-valid {
+  border-color: var(--success);
+}
+
+.field-error-msg {
+  margin-top: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--danger);
+  display: none;
+}
+
+.field-error-msg.visible {
+  display: block;
+}
+
+/* Password Strength Meter */
+.pw-strength-wrap {
+  margin-top: 8px;
+}
+
+.pw-strength-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.pw-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.pw-strength-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  transition: background 0.2s;
+}
+
+.pw-strength-wrap[data-level="1"] .pw-strength-bar:nth-child(1) { background: #ef4444; }
+.pw-strength-wrap[data-level="2"] .pw-strength-bar:nth-child(-n+2) { background: #f59e0b; }
+.pw-strength-wrap[data-level="3"] .pw-strength-bar:nth-child(-n+3) { background: #0284c7; }
+.pw-strength-wrap[data-level="4"] .pw-strength-bar { background: #059669; }
+
+.pw-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 7px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.pw-check.ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* Pull to Refresh Indicator */
+.ptr-indicator {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translate(-50%, -80px);
+  z-index: 90;
+  background: rgba(17, 24, 39, 0.94);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-lg);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.2s var(--ease), opacity 0.2s;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ptr-indicator.visible {
+  opacity: 1;
+}
+
+/* Cart Item Swipe Actions (with visible fallback buttons) */
+.cart-item-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 13px;
+}
+
+.cart-item-swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 116px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  z-index: 1;
+}
+
+.swipe-action-btn {
+  border: none;
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+}
+
+.swipe-action-wish {
+  background: #6d28d9;
+}
+
+.swipe-action-del {
+  background: var(--danger);
+}
+
+.cart-item-swipe-wrap .cart-item {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.22s var(--ease);
+  touch-action: pan-y;
+}
+
+.cart-item-swipe-wrap.swiped .cart-item {
+  transform: translateX(-116px);
 }
 
 .modal-backdrop {
@@ -1725,18 +1994,22 @@ th {
 
   .search-controls {
     width: 100%;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+
+  .search-controls .switch {
+    flex: 1 1 100%;
   }
 
   .search-controls .input {
     width: auto !important;
-    flex: 1 1 0;
+    flex: 1 1 150px;
     min-width: 0;
     font-size: 16px;
   }
 
   .search-controls .select {
-    width: 145px !important;
+    width: 148px !important;
     flex: 0 0 auto;
     font-size: 15px;
   }

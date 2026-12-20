@@ -3,6 +3,9 @@
     formatTHB,
     escapeHtml,
     showToast,
+    withButtonLoading,
+    copyWithFeedback,
+    enablePullToRefresh,
     apiFetch,
     getActiveCoupon,
     setActiveCoupon,
@@ -80,6 +83,26 @@
     bindWheelEvents();
     renderFlashDeals();
     renderCategorySpotlights();
+
+    enablePullToRefresh(async () => {
+      const [p2, c2, s2] = await Promise.all([
+        apiFetch('/api/promotions', { method: 'GET' }),
+        apiFetch('/api/products', { method: 'GET' }),
+        getCartSummary(currentUser),
+      ]);
+      promoData = p2;
+      allProducts = c2.products || [];
+      currentSummary = s2;
+      cartDrawer.renderDrawerSummary(s2);
+      startCountdown(promoData.flashSaleEndsAt);
+      renderGlobalBanner();
+      renderTierBanner(s2);
+      renderCampaigns();
+      renderCoupons();
+      renderFlashDeals();
+      renderCategorySpotlights();
+      showToast('อัปเดตโปรโมชันล่าสุดแล้ว');
+    });
   }
 
   function startCountdown(endsAtIso) {
@@ -241,17 +264,15 @@
     host.querySelectorAll('[data-copy-code]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const code = btn.dataset.copyCode;
-        await navigator.clipboard?.writeText(code).catch(() => {});
-        btn.textContent = 'คัดลอกแล้ว ✓';
-        showToast(`คัดลอกโค้ด ${code} แล้ว`);
-        setTimeout(() => {
-          btn.textContent = 'คัดลอก';
-        }, 1800);
+        await copyWithFeedback(btn, code, {
+          copiedLabel: '✓ Copied!',
+          toastMessage: `คัดลอกโค้ด ${code} แล้ว`,
+        });
       });
     });
 
     host.querySelectorAll('[data-use-code]').forEach((btn) => {
-      btn.addEventListener('click', () => handleSelectCoupon(btn.dataset.useCode));
+      btn.addEventListener('click', () => withButtonLoading(btn, () => handleSelectCoupon(btn.dataset.useCode)));
     });
   }
 
@@ -426,21 +447,23 @@
       btn.addEventListener('click', async () => {
         const prod = items.find((p) => p.id === btn.dataset.flashAdd);
         if (!prod) return;
-        try {
-          const next = await addToCart(currentUser, {
-            productId: prod.id,
-            size: prod.sizes?.[0] || 'M',
-            color: prod.colors?.[0] || 'Default',
-            qty: 1,
-          });
-          currentSummary = next;
-          cartDrawer.renderDrawerSummary(next);
-          renderTierBanner(next);
-          showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
-          cartDrawer.openDrawer();
-        } catch (err) {
-          showToast(err.message, true);
-        }
+        await withButtonLoading(btn, async () => {
+          try {
+            const next = await addToCart(currentUser, {
+              productId: prod.id,
+              size: prod.sizes?.[0] || 'M',
+              color: prod.colors?.[0] || 'Default',
+              qty: 1,
+            });
+            currentSummary = next;
+            cartDrawer.renderDrawerSummary(next);
+            renderTierBanner(next);
+            showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
+            cartDrawer.openDrawer();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
       });
     });
   }

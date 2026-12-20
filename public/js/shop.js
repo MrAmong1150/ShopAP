@@ -4,6 +4,8 @@
     formatTHB,
     escapeHtml,
     showToast,
+    withButtonLoading,
+    enablePullToRefresh,
     apiFetch,
     getWishlist,
     isWishlisted,
@@ -22,6 +24,7 @@
   let activeCategory = 'ALL';
   let onlyOnSale = false;
   let onlyWishlist = false;
+  let onlyInStock = false;
   let selectedOptions = {};
   let cartDrawer = null;
 
@@ -44,6 +47,10 @@
     bindStaticEvents();
     await loadCatalog();
     await refreshCart();
+    enablePullToRefresh(async () => {
+      await Promise.all([loadCatalog(), refreshCart()]);
+      showToast('อัปเดตรายการเสื้อล่าสุดแล้ว');
+    });
   }
 
   function syncFilterButtons() {
@@ -83,6 +90,11 @@
       syncFilterButtons();
       renderProducts();
       document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('in-stock-toggle')?.addEventListener('change', (e) => {
+      onlyInStock = Boolean(e.target.checked);
+      renderProducts();
     });
 
     document.getElementById('search-input').addEventListener('input', renderProducts);
@@ -184,6 +196,7 @@
       if (activeCategory !== 'ALL' && p.category !== activeCategory) return false;
       if (onlyOnSale && !(p.originalPrice && p.originalPrice > p.price)) return false;
       if (onlyWishlist && !wishSet.has(p.id)) return false;
+      if (onlyInStock && p.stock <= 0) return false;
       if (q) {
         const hay = `${p.name} ${p.sku} ${p.category} ${p.description}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -302,8 +315,21 @@
     grid.querySelectorAll('[data-action="toggle-wish"]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const res = toggleWishlist(btn.dataset.id);
-        showToast(res.added ? 'เพิ่มในรายการโปรดแล้ว ❤️' : 'นำออกจากรายการโปรดแล้ว');
+        const pid = btn.dataset.id;
+        const res = toggleWishlist(pid);
+        if (!res.added) {
+          showToast('นำออกจากรายการโปรดแล้ว', {
+            undoText: 'เลิกทำ',
+            onUndo: () => {
+              toggleWishlist(pid);
+              syncFilterButtons();
+              renderProducts();
+              showToast('บันทึกกลับเข้ารายการโปรดแล้ว ❤️');
+            },
+          });
+        } else {
+          showToast('เพิ่มในรายการโปรดแล้ว ❤️');
+        }
         syncFilterButtons();
         renderProducts();
       });
@@ -320,19 +346,21 @@
       btn.addEventListener('click', async () => {
         const id = btn.dataset.id;
         const opt = selectedOptions[id];
-        try {
-          const summary = await addToCart(currentUser, {
-            productId: id,
-            size: opt.size,
-            color: opt.color,
-            qty: 1,
-          });
-          cartDrawer.renderDrawerSummary(summary);
-          showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
-          cartDrawer.openDrawer();
-        } catch (err) {
-          showToast(err.message, true);
-        }
+        await withButtonLoading(btn, async () => {
+          try {
+            const summary = await addToCart(currentUser, {
+              productId: id,
+              size: opt.size,
+              color: opt.color,
+              qty: 1,
+            });
+            cartDrawer.renderDrawerSummary(summary);
+            showToast('เพิ่มสินค้าลงตะกร้าแล้ว');
+            cartDrawer.openDrawer();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
       });
     });
   }

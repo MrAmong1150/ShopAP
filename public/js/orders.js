@@ -1,5 +1,16 @@
 (async function () {
-  const { formatTHB, escapeHtml, apiFetch, getCurrentUser, getCartSummary, renderNavbar, mountCartDrawer, showToast } = window.ShopAP;
+  const {
+    formatTHB,
+    escapeHtml,
+    apiFetch,
+    getCurrentUser,
+    getCartSummary,
+    renderNavbar,
+    mountCartDrawer,
+    showToast,
+    withButtonLoading,
+    enablePullToRefresh,
+  } = window.ShopAP;
 
   const user = await getCurrentUser();
   if (!user) {
@@ -86,15 +97,22 @@
 
     host.querySelectorAll('[data-sim-pay]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        await apiFetch(`/api/orders/${btn.dataset.simPay}/confirm-payment`, {
-          method: 'POST',
-          body: JSON.stringify({ confirmSimulatedPayment: true }),
+        await withButtonLoading(btn, async () => {
+          await apiFetch(`/api/orders/${btn.dataset.simPay}/confirm-payment`, {
+            method: 'POST',
+            body: JSON.stringify({ confirmSimulatedPayment: true }),
+          });
+          showToast('อัปเดตการชำระเงินสำเร็จ');
+          await loadOrders();
         });
-        showToast('อัปเดตการชำระเงินสำเร็จ');
-        await loadOrders();
       });
     });
   }
+
+  enablePullToRefresh(async () => {
+    await loadOrders();
+    showToast('อัปเดตสถานะคำสั่งซื้อล่าสุดแล้ว');
+  });
 
   loadOrders().catch((err) => showToast(err.message, true));
 })();

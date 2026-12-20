@@ -2,6 +2,25 @@
 
 All notable changes to the **ShopAP** project will be documented in this file.
 
+## [2026-12-17] - Full 10-Pattern Interactive UX Upgrade
+### Added
+- **Toggle (Instant Switch, No Save Button)** (`public/index.html`, `public/admin.html`, `public/js/shop.js`, `public/js/admin.js`, `public/css/styles.css`):
+  - Added instant "พร้อมส่ง" (in-stock) toggle switch on storefront toolbar, instant coupon Active/Inactive switch and Hero Featured switch in Admin Dashboard with immediate API persistence.
+- **Loading Button (Spinner + Double-Submit Lock)** (`public/js/common.js`, `shop.js`, `auth-page.js`, `checkout.js`, `promotions.js`, `orders.js`, `admin.js`):
+  - Added `withButtonLoading()` showing an inline spinner and locking clicks across Add-to-Cart, Coupon Apply/Remove, Login/Register, Place Order, Confirm Payment, and Admin form saves.
+- **Optimistic UI with Rollback** (`public/js/common.js`, `public/js/admin.js`):
+  - Cart quantity `+/-`, item deletion, Admin coupon/featured toggles, and Admin deletions update UI immediately and roll back cleanly if the API fails.
+- **Undo Toast (Replace Confirm Dialogs)** (`public/js/common.js`, `public/js/shop.js`, `public/js/admin.js`, `src/store.js`):
+  - Added `onUndo` action button in `showToast()` for restoring removed cart items, removed wishlist items, deleted coupons, and deleted products (preserving custom product IDs on restore).
+- **Inline Validation & Password Strength Meter** (`public/login.html`, `public/js/auth-page.js`, `public/js/checkout.js`, `public/js/admin.js`, `public/js/common.js`):
+  - Added `attachInlineValidation()` validating on field blur/completion across Login, Register, Checkout shipping fields, and Admin forms, plus a live 4-bar Password Strength Meter on registration.
+- **Copy Feedback (`✓ Copied!`)** (`public/js/common.js`, `public/js/promotions.js`, `public/js/checkout.js`):
+  - Added `copyWithFeedback()` updating coupon and bank account copy buttons with green checkmark state (`✓ Copied!`).
+- **Pull to Refresh & Swipe Actions** (`public/js/common.js`, `public/js/shop.js`, `public/js/promotions.js`, `public/js/orders.js`, `public/js/admin.js`, `public/css/styles.css`):
+  - Added mobile pull-to-refresh gesture across Storefront, Promotions, Orders, and Admin, and horizontal swipe actions (`โปรด` / `ลบ`) on Cart Drawer items alongside visible fallback buttons.
+- **Accessible `:focus-visible` Ring** (`public/css/styles.css`):
+  - Replaced global `outline: none` suppression with clean `:focus-visible` focus rings across buttons, inputs, links, and toggle switches.
+
 ## [2026-12-16] - Mobile System, Responsive Overhaul & Catalog Alignment
 ### Added
 - **Mobile Navigation & App-Style Experience (`public/js/common.js`, `public/css/styles.css`)**:

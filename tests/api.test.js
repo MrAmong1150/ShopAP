@@ -281,20 +281,29 @@ async function runTests() {
     });
     assert.strictEqual(delCoupon.status, 200);
 
-    // Verify HTML, PWA manifest, icon, CSS & JS assets serve with HTTP 200 and no color-picker buttons remain
-    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/js/shop.js', '/js/common.js', '/css/styles.css', '/manifest.webmanifest', '/assets/icon.svg', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
+    // Verify HTML, PWA manifest, icon, CSS & JS assets serve with HTTP 200 and UX patterns are wired
+    for (const page of ['/index.html', '/promotions.html', '/js/promotions.js', '/js/shop.js', '/js/common.js', '/js/auth-page.js', '/js/admin.js', '/js/checkout.js', '/css/styles.css', '/manifest.webmanifest', '/assets/icon.svg', '/login.html', '/checkout.html', '/orders.html', '/admin.html']) {
       const pageRes = await fetch(`${baseUrl}${page}`);
       assert.strictEqual(pageRes.status, 200, `${page} should return 200`);
+      const body = await pageRes.text();
       if (page === '/js/shop.js' || page === '/js/common.js') {
-        const body = await pageRes.text();
         assert.ok(!body.includes('pick-color') && !body.includes('qv-color'), `${page} should not render color-picker buttons`);
-        if (page === '/js/common.js') {
-          assert.ok(body.includes('mobile-bottom-nav') && body.includes('mobile-nav-menu'), 'common.js should include mobile navigation');
-        }
+      }
+      if (page === '/js/common.js') {
+        assert.ok(body.includes('mobile-bottom-nav') && body.includes('mobile-nav-menu'), 'common.js should include mobile navigation');
+        assert.ok(body.includes('withButtonLoading') && body.includes('copyWithFeedback') && body.includes('enablePullToRefresh') && body.includes('attachInlineValidation') && body.includes('cart-item-swipe-wrap'), 'common.js should expose all UX helpers');
+      }
+      if (page === '/js/auth-page.js') {
+        assert.ok(body.includes('updatePasswordStrength') && body.includes('attachInlineValidation'), 'auth-page.js should wire password strength meter and inline validation');
+      }
+      if (page === '/css/styles.css') {
+        assert.ok(body.includes(':focus-visible') && body.includes('.switch-track') && body.includes('.btn-spinner'), 'styles.css should include focus-visible ring, toggle switch, and loading spinner');
       }
       if (page === '/index.html') {
-        const html = await pageRes.text();
-        assert.ok(html.includes('manifest.webmanifest') && html.includes('viewport-fit=cover'), 'index.html should include mobile PWA meta and manifest');
+        assert.ok(body.includes('manifest.webmanifest') && body.includes('viewport-fit=cover') && body.includes('in-stock-toggle'), 'index.html should include mobile PWA meta, manifest, and instant stock toggle');
+      }
+      if (page === '/login.html') {
+        assert.ok(body.includes('pw-strength-wrap'), 'login.html should include password strength meter');
       }
     }
 

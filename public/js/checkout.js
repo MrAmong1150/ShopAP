@@ -3,6 +3,10 @@
     formatTHB,
     escapeHtml,
     showToast,
+    withButtonLoading,
+    copyWithFeedback,
+    attachInlineValidation,
+    validateFormFields,
     apiFetch,
     getActiveCoupon,
     clearActiveCoupon,
@@ -151,8 +155,10 @@
     host.querySelectorAll('[data-copy]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.preventDefault();
-        navigator.clipboard?.writeText(btn.dataset.copy);
-        showToast(`คัดลอกเลขบัญชี ${btn.dataset.copy} แล้ว`);
+        copyWithFeedback(btn, btn.dataset.copy, {
+          copiedLabel: '✓ Copied!',
+          toastMessage: `คัดลอกเลขบัญชี ${btn.dataset.copy} แล้ว`,
+        });
       });
     });
   }
@@ -169,31 +175,49 @@
     `;
   }
 
+  let checkoutValidators = [];
+
   function bindEvents() {
-    document.getElementById('checkout-coupon-apply').addEventListener('click', async () => {
+    checkoutValidators = [
+      attachInlineValidation(document.getElementById('ship-name'), (v) =>
+        String(v || '').trim().length < 2 ? 'กรุณากรอกชื่อผู้รับสินค้าอย่างน้อย 2 ตัวอักษร' : ''
+      ),
+      attachInlineValidation(document.getElementById('ship-phone'), (v) =>
+        String(v || '').replace(/[^\d]/g, '').length < 9 ? 'กรุณากรอกเบอร์โทรศัพท์อย่างน้อย 9 หลัก' : ''
+      ),
+      attachInlineValidation(document.getElementById('ship-address'), (v) =>
+        String(v || '').trim().length < 8 ? 'กรุณากรอกที่อยู่จัดส่งให้ครบถ้วน (อย่างน้อย 8 ตัวอักษร)' : ''
+      ),
+    ];
+
+    document.getElementById('checkout-coupon-apply').addEventListener('click', async (e) => {
       const code = document.getElementById('checkout-coupon-input').value.trim().toUpperCase();
       if (!code) {
         showToast('กรุณากรอกโค้ดส่วนลด', true);
         return;
       }
-      try {
-        cartSummary = await applyCartCoupon(currentUser, code);
+      await withButtonLoading(e.currentTarget, async () => {
+        try {
+          cartSummary = await applyCartCoupon(currentUser, code);
+          renderSummary();
+          cartDrawer.renderDrawerSummary(cartSummary);
+          await loadPromptPayQr();
+          showToast(`ใช้โค้ด ${code} สำเร็จ`);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    document.getElementById('checkout-coupon-remove').addEventListener('click', async (e) => {
+      await withButtonLoading(e.currentTarget, async () => {
+        cartSummary = await applyCartCoupon(currentUser, '');
+        document.getElementById('checkout-coupon-input').value = '';
         renderSummary();
         cartDrawer.renderDrawerSummary(cartSummary);
         await loadPromptPayQr();
-        showToast(`ใช้โค้ด ${code} สำเร็จ`);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    });
-
-    document.getElementById('checkout-coupon-remove').addEventListener('click', async () => {
-      cartSummary = await applyCartCoupon(currentUser, '');
-      document.getElementById('checkout-coupon-input').value = '';
-      renderSummary();
-      cartDrawer.renderDrawerSummary(cartSummary);
-      await loadPromptPayQr();
-      showToast('ยกเลิกโค้ดส่วนลดแล้ว');
+        showToast('ยกเลิกโค้ดส่วนลดแล้ว');
+      });
     });
 
     document.querySelectorAll('.payment-option').forEach((opt) => {
@@ -232,13 +256,17 @@
 
     document
       .getElementById('place-order-paid-btn')
-      .addEventListener('click', () => submitOrder(true));
+      .addEventListener('click', (e) => submitOrder(true, e.currentTarget));
     document
       .getElementById('place-order-pending-btn')
-      .addEventListener('click', () => submitOrder(false));
+      .addEventListener('click', (e) => submitOrder(false, e.currentTarget));
   }
 
-  async function submitOrder(confirmSimulatedPayment) {
+  async function submitOrder(confirmSimulatedPayment, triggerBtn) {
+    if (!validateFormFields(checkoutValidators)) {
+      showToast('กรุณากรอกข้อมูลจัดส่งให้ครบถ้วน', true);
+      return;
+    }
     const customerName = document.getElementById('ship-name').value.trim();
     const phone = document.getElementById('ship-phone').value.trim();
     const address = document.getElementById('ship-address').value.trim();
@@ -248,45 +276,47 @@
         ? document.getElementById('pp-ref').value.trim()
         : document.getElementById('bank-ref').value.trim();
 
-    try {
-      const res = await apiFetch('/api/orders', {
-        method: 'POST',
-        body: JSON.stringify({
-          customerName,
-          phone,
-          address,
-          note,
-          paymentMethod,
-          bankAccountId: selectedBankId,
-          transferRef,
-          slipImage: slipImageDataUrl,
-          couponCode: cartSummary.couponCode || null,
-          confirmSimulatedPayment,
-        }),
-      });
+    await withButtonLoading(triggerBtn, async () => {
+      try {
+        const res = await apiFetch('/api/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerName,
+            phone,
+            address,
+            note,
+            paymentMethod,
+            bankAccountId: selectedBankId,
+            transferRef,
+            slipImage: slipImageDataUrl,
+            couponCode: cartSummary.couponCode || null,
+            confirmSimulatedPayment,
+          }),
+        });
 
-      clearActiveCoupon();
-      document.getElementById('checkout-grid').style.display = 'none';
-      const successBox = document.getElementById('order-success');
-      successBox.style.display = 'block';
-      const couponText = res.order.couponCode
-        ? ` • ใช้โค้ด ${res.order.couponCode}`
-        : '';
-      document.getElementById('receipt-order-no').textContent = `เลขที่คำสั่งซื้อ: ${res.order.orderNo} • ยอดสุทธิ ${formatTHB(res.order.total)}${couponText}`;
-      document.getElementById('receipt-status-text').textContent =
-        res.order.paymentStatus === 'paid'
-          ? 'สถานะ: ชำระเงินสำเร็จ (จำลอง) — ร้านค้ากำลังเตรียมจัดส่งสินค้า'
-          : 'สถานะ: รอแอดมินตรวจสอบยอดเงิน/สลิป';
+        clearActiveCoupon();
+        document.getElementById('checkout-grid').style.display = 'none';
+        const successBox = document.getElementById('order-success');
+        successBox.style.display = 'block';
+        const couponText = res.order.couponCode
+          ? ` • ใช้โค้ด ${res.order.couponCode}`
+          : '';
+        document.getElementById('receipt-order-no').textContent = `เลขที่คำสั่งซื้อ: ${res.order.orderNo} • ยอดสุทธิ ${formatTHB(res.order.total)}${couponText}`;
+        document.getElementById('receipt-status-text').textContent =
+          res.order.paymentStatus === 'paid'
+            ? 'สถานะ: ชำระเงินสำเร็จ (จำลอง) — ร้านค้ากำลังเตรียมจัดส่งสินค้า'
+            : 'สถานะ: รอแอดมินตรวจสอบยอดเงิน/สลิป';
 
-      if (res.qr?.qrDataUrl) {
-        document.getElementById('receipt-qr-wrap').style.display = 'block';
-        document.getElementById('receipt-qr-img').src = res.qr.qrDataUrl;
+        if (res.qr?.qrDataUrl) {
+          document.getElementById('receipt-qr-wrap').style.display = 'block';
+          document.getElementById('receipt-qr-img').src = res.qr.qrDataUrl;
+        }
+        document.getElementById('nav-cart-count').textContent = '0';
+        showToast('สั่งซื้อสินค้าเรียบร้อยแล้ว');
+      } catch (err) {
+        showToast(err.message, true);
       }
-      document.getElementById('nav-cart-count').textContent = '0';
-      showToast('สั่งซื้อสินค้าเรียบร้อยแล้ว');
-    } catch (err) {
-      showToast(err.message, true);
-    }
+    });
   }
 
   init().catch((err) => showToast(err.message, true));

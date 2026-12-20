@@ -47,20 +47,236 @@
       .replace(/"/g, '&quot;');
   }
 
-  function showToast(message, isError = false) {
+  function showToast(message, optionsOrIsError = false) {
+    const opts =
+      typeof optionsOrIsError === 'boolean'
+        ? { isError: optionsOrIsError }
+        : optionsOrIsError || {};
+    const { isError = false, undoText = 'เลิกทำ (Undo)', onUndo = null, duration = 3600 } = opts;
+
     let el = document.getElementById('global-toast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'global-toast';
       el.className = 'toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
       document.body.appendChild(el);
     }
-    el.textContent = message;
+
+    el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+    if (typeof onUndo === 'function') {
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'toast-undo-btn';
+      undoBtn.textContent = undoText;
+      undoBtn.addEventListener('click', async () => {
+        clearTimeout(el._timer);
+        el.classList.remove('show');
+        await onUndo();
+      });
+      el.appendChild(undoBtn);
+    }
+
     el.className = `toast show${isError ? ' error' : ''}`;
     clearTimeout(el._timer);
     el._timer = setTimeout(() => {
       el.classList.remove('show');
-    }, 3200);
+    }, typeof onUndo === 'function' ? Math.max(duration, 5000) : duration);
+  }
+
+  async function withButtonLoading(btn, asyncFn) {
+    if (!btn) return asyncFn();
+    if (btn.disabled || btn.dataset.loading === '1') return undefined;
+    const origHtml = btn.innerHTML;
+    const origMinWidth = btn.style.minWidth;
+    btn.dataset.loading = '1';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    btn.classList.add('is-loading');
+    const width = btn.getBoundingClientRect().width;
+    if (width > 0) btn.style.minWidth = `${Math.ceil(width)}px`;
+    const labelText = (btn.textContent || '').trim();
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${escapeHtml(labelText || 'กำลังโหลด...')}</span>`;
+    try {
+      return await asyncFn();
+    } finally {
+      delete btn.dataset.loading;
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.classList.remove('is-loading');
+      btn.style.minWidth = origMinWidth;
+      btn.innerHTML = origHtml;
+    }
+  }
+
+  async function copyWithFeedback(btn, text, { copiedLabel = '✓ Copied!', toastMessage = null } = {}) {
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } finally {
+        ta.remove();
+      }
+    }
+    if (btn) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+      btn.textContent = copiedLabel;
+      btn.classList.add('is-copied');
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.origLabel || 'คัดลอก';
+        btn.classList.remove('is-copied');
+      }, 1800);
+    }
+    if (toastMessage) showToast(toastMessage);
+    return ok;
+  }
+
+  function attachInlineValidation(inputEl, validateFn) {
+    if (!inputEl) return () => true;
+    let errEl = inputEl.parentElement?.querySelector(`.field-error-msg[data-for="${inputEl.id}"]`);
+    if (!errEl) {
+      errEl = document.createElement('div');
+      errEl.className = 'field-error-msg';
+      if (inputEl.id) errEl.dataset.for = inputEl.id;
+      inputEl.insertAdjacentElement('afterend', errEl);
+    }
+    let touched = false;
+
+    function runCheck({ forceShow = false } = {}) {
+      const err = validateFn(inputEl.value, inputEl);
+      if (!forceShow && !touched) return !err;
+      if (err) {
+        inputEl.classList.add('is-invalid');
+        inputEl.classList.remove('is-valid');
+        inputEl.setAttribute('aria-invalid', 'true');
+        errEl.textContent = err;
+        errEl.classList.add('visible');
+        return false;
+      }
+      inputEl.classList.remove('is-invalid');
+      inputEl.removeAttribute('aria-invalid');
+      if (String(inputEl.value || '').trim() !== '') {
+        inputEl.classList.add('is-valid');
+      } else {
+        inputEl.classList.remove('is-valid');
+      }
+      errEl.textContent = '';
+      errEl.classList.remove('visible');
+      return true;
+    }
+
+    inputEl.addEventListener('blur', () => {
+      touched = true;
+      runCheck({ forceShow: true });
+    });
+    inputEl.addEventListener('input', () => {
+      if (touched) runCheck({ forceShow: true });
+    });
+    inputEl.addEventListener('change', () => {
+      if (touched) runCheck({ forceShow: true });
+    });
+
+    return () => {
+      touched = true;
+      return runCheck({ forceShow: true });
+    };
+  }
+
+  function validateFormFields(validators) {
+    let allValid = true;
+    for (const fn of validators) {
+      if (!fn()) allValid = false;
+    }
+    return allValid;
+  }
+
+  function enablePullToRefresh(onRefreshFn) {
+    if (!onRefreshFn || window._shopapPtrBound) return;
+    window._shopapPtrBound = true;
+
+    const indicator = document.createElement('div');
+    indicator.id = 'ptr-indicator';
+    indicator.className = 'ptr-indicator';
+    indicator.textContent = '↓ ดึงลงเพื่อรีเฟรช';
+    document.body.appendChild(indicator);
+
+    let startY = null;
+    let pullDist = 0;
+    let refreshing = false;
+    const THRESHOLD = 72;
+
+    window.addEventListener(
+      'touchstart',
+      (e) => {
+        if (refreshing || window.scrollY > 2) return;
+        if (document.querySelector('.drawer-backdrop.open, .modal-backdrop.open')) return;
+        startY = e.touches[0].clientY;
+        pullDist = 0;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      'touchmove',
+      (e) => {
+        if (startY === null || refreshing) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 12 && window.scrollY <= 0) {
+          pullDist = Math.min(110, dy * 0.65);
+          indicator.classList.add('visible');
+          indicator.style.transform = `translate(-50%, ${Math.round(pullDist - 24)}px)`;
+          indicator.textContent =
+            pullDist >= THRESHOLD ? '↻ ปล่อยเพื่อโหลดข้อมูลใหม่' : '↓ ดึงลงเพื่อรีเฟรช';
+        } else if (dy <= 0) {
+          pullDist = 0;
+          indicator.classList.remove('visible');
+          indicator.style.transform = 'translate(-50%, -80px)';
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('touchend', async () => {
+      if (startY === null) return;
+      startY = null;
+      if (pullDist >= THRESHOLD && !refreshing) {
+        refreshing = true;
+        indicator.style.transform = 'translate(-50%, 10px)';
+        indicator.textContent = '⟳ กำลังโหลดข้อมูลใหม่...';
+        try {
+          await onRefreshFn();
+          indicator.textContent = '✓ อัปเดตข้อมูลแล้ว';
+        } catch {
+          indicator.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+        } finally {
+          setTimeout(() => {
+            refreshing = false;
+            indicator.classList.remove('visible');
+            indicator.style.transform = 'translate(-50%, -80px)';
+          }, 700);
+        }
+      } else {
+        indicator.classList.remove('visible');
+        indicator.style.transform = 'translate(-50%, -80px)';
+      }
+      pullDist = 0;
+    });
   }
 
   async function apiFetch(url, options = {}) {
@@ -459,31 +675,132 @@
       window.location.href = '/checkout.html';
     });
 
-    document.getElementById('cart-coupon-apply-btn')?.addEventListener('click', async () => {
+    document.getElementById('cart-coupon-apply-btn')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
       const code = document.getElementById('cart-coupon-input').value.trim().toUpperCase();
       if (!code) {
         showToast('กรุณากรอกโค้ดส่วนลด', true);
         return;
       }
-      try {
-        const next = await applyCartCoupon(getUserFn(), code);
+      await withButtonLoading(btn, async () => {
+        try {
+          const next = await applyCartCoupon(getUserFn(), code);
+          renderDrawerSummary(next);
+          onMutatedFn?.(next);
+          showToast(`ใช้โค้ด ${code} สำเร็จ`);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+
+    document.getElementById('cart-coupon-remove-btn')?.addEventListener('click', async (e) => {
+      await withButtonLoading(e.currentTarget, async () => {
+        const next = await applyCartCoupon(getUserFn(), '');
+        document.getElementById('cart-coupon-input').value = '';
         renderDrawerSummary(next);
         onMutatedFn?.(next);
-        showToast(`ใช้โค้ด ${code} สำเร็จ`);
+        showToast('ยกเลิกโค้ดส่วนลดแล้ว');
+      });
+    });
+
+    let lastSummary = null;
+
+    function cloneSummaryOptimistic(base, mutateItemsFn) {
+      if (!base) return null;
+      const copy = JSON.parse(JSON.stringify(base));
+      mutateItemsFn(copy);
+      copy.itemCount = copy.items.reduce((s, it) => s + it.qty, 0);
+      copy.subtotal = copy.items.reduce((s, it) => s + it.lineTotal, 0);
+      copy.discountAmount = Math.round((copy.subtotal * (Number(copy.discountPercent) || 0)) / 100);
+      const afterDisc = Math.max(0, copy.subtotal - copy.discountAmount - (copy.couponDiscountAmount || 0));
+      const baseShip = Number(copy.freeShippingThreshold || 1000);
+      if (copy.items.length === 0) {
+        copy.shippingFee = 0;
+      } else if (copy.couponFreeShipping || afterDisc >= baseShip) {
+        copy.shippingFee = 0;
+      } else if (base.shippingFee > 0) {
+        copy.shippingFee = base.shippingFee;
+      }
+      copy.total = afterDisc + (copy.shippingFee || 0);
+      return copy;
+    }
+
+    async function handleOptimisticQty(itemKey, nextQty) {
+      const prev = lastSummary;
+      if (nextQty <= 0) {
+        return handleRemoveItem(itemKey);
+      }
+      const optimistic = cloneSummaryOptimistic(prev, (s) => {
+        const item = s.items.find((i) => i.itemKey === itemKey);
+        if (item) {
+          const maxStock = item.stock || nextQty;
+          item.qty = Math.min(maxStock, nextQty);
+          item.lineTotal = item.unitPrice * item.qty;
+        }
+      });
+      if (optimistic) {
+        renderDrawerSummary(optimistic);
+        onMutatedFn?.(optimistic);
+      }
+      try {
+        const next = await updateCartQty(getUserFn(), itemKey, nextQty);
+        renderDrawerSummary(next);
+        onMutatedFn?.(next);
       } catch (err) {
+        if (prev) {
+          renderDrawerSummary(prev);
+          onMutatedFn?.(prev);
+        }
         showToast(err.message, true);
       }
-    });
+    }
 
-    document.getElementById('cart-coupon-remove-btn')?.addEventListener('click', async () => {
-      const next = await applyCartCoupon(getUserFn(), '');
-      document.getElementById('cart-coupon-input').value = '';
-      renderDrawerSummary(next);
-      onMutatedFn?.(next);
-      showToast('ยกเลิกโค้ดส่วนลดแล้ว');
-    });
+    async function handleRemoveItem(itemKey) {
+      const prev = lastSummary;
+      const removedItem = prev?.items?.find((i) => i.itemKey === itemKey);
+      const optimistic = cloneSummaryOptimistic(prev, (s) => {
+        s.items = s.items.filter((i) => i.itemKey !== itemKey);
+      });
+      if (optimistic) {
+        renderDrawerSummary(optimistic);
+        onMutatedFn?.(optimistic);
+      }
+      try {
+        const next = await removeFromCart(getUserFn(), itemKey);
+        renderDrawerSummary(next);
+        onMutatedFn?.(next);
+        if (removedItem) {
+          showToast(`นำ "${removedItem.name}" ออกจากตะกร้าแล้ว`, {
+            undoText: 'เลิกทำ',
+            onUndo: async () => {
+              try {
+                const restored = await addToCart(getUserFn(), {
+                  productId: removedItem.productId,
+                  size: removedItem.size,
+                  color: removedItem.color,
+                  qty: removedItem.qty,
+                });
+                renderDrawerSummary(restored);
+                onMutatedFn?.(restored);
+                showToast('กู้คืนสินค้าลงตะกร้าแล้ว');
+              } catch (e) {
+                showToast(e.message, true);
+              }
+            },
+          });
+        }
+      } catch (err) {
+        if (prev) {
+          renderDrawerSummary(prev);
+          onMutatedFn?.(prev);
+        }
+        showToast(err.message, true);
+      }
+    }
 
     function renderDrawerSummary(summary) {
+      lastSummary = summary;
       const count = summary.itemCount || 0;
       const navCount = document.getElementById('nav-cart-count');
       if (navCount) navCount.textContent = count;
@@ -572,21 +889,33 @@
       host.innerHTML = summary.items
         .map(
           (item) => `
-          <div class="cart-item">
-            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml((item.sku || '').slice(-3))}.svg';" />
-            <div style="display:flex;flex-direction:column;gap:6px;">
-              <div style="display:flex;justify-content:space-between;gap:8px;">
-                <strong style="font-size:0.9rem;">${escapeHtml(item.name)}</strong>
-                <button type="button" class="btn btn-outline btn-sm" data-remove="${escapeHtml(item.itemKey)}">ลบ</button>
-              </div>
-              <div style="font-size:0.8rem;color:var(--muted);">ไซส์ ${escapeHtml(item.size)} • สี ${escapeHtml(item.color)}</div>
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div class="qty-box">
-                  <button type="button" data-dec="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">-</button>
-                  <span>${item.qty}</span>
-                  <button type="button" data-inc="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">+</button>
+          <div class="cart-item-swipe-wrap" data-swipe-item="${escapeHtml(item.itemKey)}">
+            <div class="cart-item-swipe-actions">
+              <button type="button" class="swipe-action-btn swipe-action-wish" data-swipe-wish="${escapeHtml(item.productId)}">
+                <span>${isWishlisted(item.productId) ? '❤️' : '🤍'}</span>
+                <span>โปรด</span>
+              </button>
+              <button type="button" class="swipe-action-btn swipe-action-del" data-remove="${escapeHtml(item.itemKey)}">
+                <span>🗑️</span>
+                <span>ลบ</span>
+              </button>
+            </div>
+            <div class="cart-item">
+              <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='/assets/shirts/ap-${escapeHtml((item.sku || '').slice(-3))}.svg';" />
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;justify-content:space-between;gap:8px;">
+                  <strong style="font-size:0.9rem;">${escapeHtml(item.name)}</strong>
+                  <button type="button" class="btn btn-outline btn-sm" data-remove="${escapeHtml(item.itemKey)}">ลบ</button>
                 </div>
-                <strong>${formatTHB(item.lineTotal)}</strong>
+                <div style="font-size:0.8rem;color:var(--muted);">ไซส์ ${escapeHtml(item.size)} • สี ${escapeHtml(item.color)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div class="qty-box">
+                    <button type="button" data-dec="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">-</button>
+                    <span>${item.qty}</span>
+                    <button type="button" data-inc="${escapeHtml(item.itemKey)}" data-qty="${item.qty}">+</button>
+                  </div>
+                  <strong>${formatTHB(item.lineTotal)}</strong>
+                </div>
               </div>
             </div>
           </div>
@@ -594,28 +923,61 @@
         )
         .join('');
 
-      host.querySelectorAll('[data-dec]').forEach((b) => {
-        b.addEventListener('click', async () => {
-          const next = await updateCartQty(getUserFn(), b.dataset.dec, Number(b.dataset.qty) - 1);
-          renderDrawerSummary(next);
-          onMutatedFn?.(next);
+      host.querySelectorAll('.cart-item-swipe-wrap').forEach((wrap) => {
+        let startX = 0;
+        let startY = 0;
+        let tracking = false;
+        wrap.addEventListener(
+          'touchstart',
+          (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            tracking = true;
+          },
+          { passive: true }
+        );
+        wrap.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!tracking) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+            if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) {
+              tracking = false;
+              return;
+            }
+            if (dx < -34) {
+              host.querySelectorAll('.cart-item-swipe-wrap.swiped').forEach((other) => {
+                if (other !== wrap) other.classList.remove('swiped');
+              });
+              wrap.classList.add('swiped');
+            } else if (dx > 28) {
+              wrap.classList.remove('swiped');
+            }
+          },
+          { passive: true }
+        );
+      });
+
+      host.querySelectorAll('[data-swipe-wish]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const pid = b.dataset.swipeWish;
+          const res = toggleWishlist(pid);
+          showToast(res.added ? 'เพิ่มในรายการโปรดแล้ว ❤️' : 'นำออกจากรายการโปรดแล้ว');
+          renderDrawerSummary(lastSummary);
         });
+      });
+
+      host.querySelectorAll('[data-dec]').forEach((b) => {
+        b.addEventListener('click', () => handleOptimisticQty(b.dataset.dec, Number(b.dataset.qty) - 1));
       });
 
       host.querySelectorAll('[data-inc]').forEach((b) => {
-        b.addEventListener('click', async () => {
-          const next = await updateCartQty(getUserFn(), b.dataset.inc, Number(b.dataset.qty) + 1);
-          renderDrawerSummary(next);
-          onMutatedFn?.(next);
-        });
+        b.addEventListener('click', () => handleOptimisticQty(b.dataset.inc, Number(b.dataset.qty) + 1));
       });
 
       host.querySelectorAll('[data-remove]').forEach((b) => {
-        b.addEventListener('click', async () => {
-          const next = await removeFromCart(getUserFn(), b.dataset.remove);
-          renderDrawerSummary(next);
-          onMutatedFn?.(next);
-        });
+        b.addEventListener('click', () => handleRemoveItem(b.dataset.remove));
       });
     }
 
@@ -715,14 +1077,28 @@
       });
       document.getElementById('qv-wish').addEventListener('click', () => {
         const res = toggleWishlist(product.id);
-        showToast(res.added ? 'เพิ่มในรายการโปรดแล้ว ❤️' : 'นำออกจากรายการโปรดแล้ว');
+        if (!res.added) {
+          showToast('นำออกจากรายการโปรดแล้ว', {
+            undoText: 'เลิกทำ',
+            onUndo: () => {
+              toggleWishlist(product.id);
+              onWishlistChange?.();
+              renderBody();
+              showToast('บันทึกกลับเข้ารายการโปรดแล้ว ❤️');
+            },
+          });
+        } else {
+          showToast('เพิ่มในรายการโปรดแล้ว ❤️');
+        }
         onWishlistChange?.();
         renderBody();
       });
-      document.getElementById('qv-add').addEventListener('click', async () => {
+      document.getElementById('qv-add').addEventListener('click', async (e) => {
         if (onAddCart) {
-          await onAddCart({ productId: product.id, size: pickedSize, color: pickedColor, qty });
-          modal.classList.remove('open');
+          await withButtonLoading(e.currentTarget, async () => {
+            await onAddCart({ productId: product.id, size: pickedSize, color: pickedColor, qty });
+            modal.classList.remove('open');
+          });
         }
       });
     }
@@ -736,6 +1112,11 @@
     formatTHB,
     escapeHtml,
     showToast,
+    withButtonLoading,
+    copyWithFeedback,
+    attachInlineValidation,
+    validateFormFields,
+    enablePullToRefresh,
     apiFetch,
     getGuestCart,
     clearGuestCart,
